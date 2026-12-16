@@ -1785,11 +1785,29 @@ function renderAdminCoupons() {
                         </select>
                     </div>
                 </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-gray-200 dark:border-gray-700 pt-4 mt-4">
+                    <div>
+                        <label class="block text-xs font-bold text-emerald-600 uppercase mb-1"><i data-lucide="settings-2" class="w-3 h-3 inline"></i> Logic: Type</label>
+                        <select onchange="window.updateCoupon(${index}, 'type', this.value)" class="w-full bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 rounded p-2 text-sm outline-none font-semibold text-emerald-800 dark:text-emerald-300">
+                            <option value="percent" ${coup.type === 'percent' ? 'selected' : ''}>Percentage (%)</option>
+                            <option value="flat" ${coup.type === 'flat' ? 'selected' : ''}>Flat Amount (₹)</option>
+                            <option value="shipping" ${coup.type === 'shipping' ? 'selected' : ''}>Free Shipping</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-emerald-600 uppercase mb-1"><i data-lucide="percent" class="w-3 h-3 inline"></i> Logic: Value Off</label>
+                        <input type="number" value="${coup.value !== undefined ? coup.value : '0'}" onchange="window.updateCoupon(${index}, 'value', parseFloat(this.value))" class="w-full bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 rounded p-2 text-sm outline-none font-semibold text-emerald-800 dark:text-emerald-300" placeholder="e.g. 10">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-emerald-600 uppercase mb-1"><i data-lucide="indian-rupee" class="w-3 h-3 inline"></i> Logic: Min Spend</label>
+                        <input type="number" value="${coup.minSpend !== undefined ? coup.minSpend : '0'}" onchange="window.updateCoupon(${index}, 'minSpend', parseFloat(this.value))" class="w-full bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 rounded p-2 text-sm outline-none font-semibold text-emerald-800 dark:text-emerald-300" placeholder="e.g. 500">
+                    </div>
+                </div>
             </div>
         `).join('');
     }
 }
-window.addCoupon = () => { couponsList.push({ title: '20% OFF', desc: 'Summer Sale', code: 'SUMMER20', theme: 'emerald' }); window.renderLandingConfig(); };
+window.addCoupon = () => { couponsList.push({ title: '20% OFF', desc: 'Summer Sale', code: 'SUMMER20', theme: 'emerald', type: 'percent', value: 20, minSpend: 0 }); window.renderLandingConfig(); };
 window.removeCoupon = (index) => { if(confirm("Remove coupon?")) { couponsList.splice(index, 1); window.renderLandingConfig(); } };
 window.updateCoupon = (index, field, value) => { couponsList[index][field] = value; window.renderLandingConfig(); };
 

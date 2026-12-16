@@ -4,6 +4,42 @@ import * as Cart from './cart.js'
 import { categoryData as fallbackCategoryData } from './categoryData.js'
 
 let categoryData = fallbackCategoryData;
+let heroSlideInterval = null;
+let autoScrollIntervals = [];
+
+if (typeof window !== 'undefined' && !window.openModal) {
+  window.openModal = function (id) {
+    const modal = document.getElementById(id);
+    if (!modal) return;
+    modal.classList.remove('hidden');
+    setTimeout(() => {
+      modal.classList.remove('opacity-0');
+      modal.classList.add('opacity-100');
+      if (id === 'search-modal') {
+        const input = document.getElementById('global-search-input');
+        if (input) input.focus();
+      }
+    }, 10);
+  };
+}
+
+if (typeof window !== 'undefined' && !window.closeModal) {
+  window.closeModal = function (id) {
+    const modal = document.getElementById(id);
+    if (!modal) return;
+    modal.classList.remove('opacity-100');
+    modal.classList.add('opacity-0');
+    setTimeout(() => {
+      modal.classList.add('hidden');
+      if (id === 'search-modal') {
+        const input = document.getElementById('global-search-input');
+        const results = document.getElementById('global-search-results');
+        if (input) input.value = '';
+        if (results) results.innerHTML = '<div class="text-center text-gray-400 py-10">Start typing to search our catalogue...</div>';
+      }
+    }, 300);
+  };
+}
 
 const initializeApp = () => {
   // Initialize Lucide icons
@@ -12,65 +48,7 @@ const initializeApp = () => {
   }
 
   // Desktop Hero Carousel Logic
-  const slides = document.querySelectorAll('.carousel-slide');
-  const dots = document.querySelectorAll('.carousel-dot');
-  if (slides.length > 0 && dots.length > 0) {
-    let currentSlide = 0;
-    let slideInterval;
-
-    const showSlide = (index) => {
-      slides.forEach((slide, i) => {
-        if (i === index) {
-          slide.classList.remove('opacity-0', 'pointer-events-none', 'z-0');
-          slide.classList.add('opacity-100', 'z-10');
-          const content = slide.querySelector('.slide-content');
-          if (content) {
-            content.classList.remove('translate-y-8', 'opacity-0');
-            content.classList.add('translate-y-0', 'opacity-100');
-          }
-        } else {
-          slide.classList.remove('opacity-100', 'z-10');
-          slide.classList.add('opacity-0', 'pointer-events-none', 'z-0');
-          const content = slide.querySelector('.slide-content');
-          if (content) {
-            content.classList.remove('translate-y-0', 'opacity-100');
-            content.classList.add('translate-y-8', 'opacity-0');
-          }
-        }
-      });
-
-      dots.forEach((dot, i) => {
-        if (i === index) {
-          dot.classList.remove('w-3', 'opacity-40');
-          dot.classList.add('w-10', 'opacity-100');
-        } else {
-          dot.classList.remove('w-10', 'opacity-100');
-          dot.classList.add('w-3', 'opacity-40');
-        }
-      });
-      currentSlide = index;
-    };
-
-    const nextSlide = () => {
-      showSlide((currentSlide + 1) % slides.length);
-    };
-
-    const startSlideShow = () => {
-      clearInterval(slideInterval);
-      slideInterval = setInterval(nextSlide, 5000);
-    };
-
-    dots.forEach((dot, index) => {
-      dot.addEventListener('click', () => {
-        showSlide(index);
-        startSlideShow();
-      });
-    });
-
-    // Initial setup
-    showSlide(0);
-    startSlideShow();
-  }
+  initHeroCarousel();
 
   // Mobile Menu Toggle
   const mobileMenuBtn = document.getElementById('mobile-menu-btn');
@@ -92,21 +70,23 @@ const initializeApp = () => {
 
   // Navbar Scroll Effect
   const navbar = document.getElementById('navbar');
-  window.addEventListener('scroll', () => {
-    if (window.scrollY > 20) {
-      navbar.classList.add('shadow-md', 'bg-white/95');
-      navbar.classList.remove('bg-white/80', 'shadow-sm');
-    } else {
-      navbar.classList.add('bg-white/80', 'shadow-sm');
-      navbar.classList.remove('shadow-md', 'bg-white/95');
-    }
-  });
+  if (navbar) {
+    window.addEventListener('scroll', () => {
+      if (window.scrollY > 20) {
+        navbar.classList.add('shadow-md', 'bg-white/95');
+        navbar.classList.remove('bg-white/80', 'shadow-sm');
+      } else {
+        navbar.classList.add('bg-white/80', 'shadow-sm');
+        navbar.classList.remove('shadow-md', 'bg-white/95');
+      }
+    });
+  }
 
   // Intersection Observer for scroll animations
   const observerOptions = {
     root: null,
-    rootMargin: '0px',
-    threshold: 0.1
+    rootMargin: '50px',
+    threshold: 0.05
   };
 
   const observer = new IntersectionObserver((entries, observer) => {
@@ -254,26 +234,34 @@ const initializeApp = () => {
         if (typeof lucide !== 'undefined') lucide.createIcons();
   }
 
-  // Fetch categories asynchronously and init everything
-  async function initCategories() {
-    try {
-      const { data, error } = await supabase.from('store_category_data').select('data').eq('id', 1).single();
-      if (!error && data && data.data) {
-        categoryData = data.data;
-      }
-    } catch (err) {
-      console.error("Failed to fetch categories, using fallback:", err);
-    }
-    
+  function renderAllCategoryMenus() {
     activeCategoryKey = Object.keys(categoryData)[0];
-    
+
     if (categoriesTab && megaMenuContainer && megaMenuGrid && megaMenuRootList) {
       renderSidebar();
       renderMegaMenu(activeCategoryKey);
     }
-    
+
     if (mobileAccordion) {
       renderMobileCategories();
+    }
+
+    renderProductsSidebar();
+  }
+
+  // Fetch categories asynchronously and init everything
+  async function initCategories() {
+    // Render fallback categories immediately so navigation never blocks on network
+    renderAllCategoryMenus();
+
+    try {
+      const { data, error } = await supabase.from('store_category_data').select('data').eq('id', 1).single();
+      if (!error && data && data.data && Object.keys(data.data).length > 0) {
+        categoryData = data.data;
+        renderAllCategoryMenus();
+      }
+    } catch (err) {
+      console.error("Failed to fetch categories, using fallback:", err);
     }
   }
 
@@ -334,30 +322,32 @@ const initializeApp = () => {
   window.hideMegaMenu = hideMegaMenu;
 
   // ─── Sidebar Rendering for Products Page ─────────────────────
-  const sidebarContainer = document.getElementById('sidebar-categories');
-  if (sidebarContainer) {
-    sidebarContainer.innerHTML = Object.keys(categoryData).map(categoryKey => {
-      const columns = categoryData[categoryKey];
-      return `
-        <div class="mb-6">
-          <h4 class="text-base font-bold text-gray-900 mb-2 border-b border-gray-100 pb-2">${categoryKey}</h4>
-          ${columns.map(col => `
-            <div class="mt-3">
-              <h5 class="text-xs font-bold text-primary uppercase tracking-wider mb-2">${col.title}</h5>
-              <ul class="space-y-1.5 border-l-2 border-emerald-50 ml-1 pl-3">
-                ${col.links.map(link => `
-                  <li>
-                    <a href="products.html?category=${encodeURIComponent(link)}" class="text-sm text-gray-600 hover:text-primary hover:font-medium transition-colors block py-0.5">
-                      ${link}
-                    </a>
-                  </li>
-                `).join('')}
-              </ul>
-            </div>
-          `).join('')}
-        </div>
-      `;
-    }).join('');
+  function renderProductsSidebar() {
+    const sidebarContainer = document.getElementById('sidebar-categories');
+    if (sidebarContainer) {
+      sidebarContainer.innerHTML = Object.keys(categoryData).map(categoryKey => {
+        const columns = categoryData[categoryKey];
+        return `
+          <div class="mb-6">
+            <h4 class="text-base font-bold text-gray-900 mb-2 border-b border-gray-100 pb-2">${categoryKey}</h4>
+            ${columns.map(col => `
+              <div class="mt-3">
+                <h5 class="text-xs font-bold text-primary uppercase tracking-wider mb-2">${col.title}</h5>
+                <ul class="space-y-1.5 border-l-2 border-emerald-50 ml-1 pl-3">
+                  ${col.links.map(link => `
+                    <li>
+                      <a href="products.html?category=${encodeURIComponent(link)}" class="text-sm text-gray-600 hover:text-primary hover:font-medium transition-colors block py-0.5">
+                        ${link}
+                      </a>
+                    </li>
+                  `).join('')}
+                </ul>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }).join('');
+    }
   }
 
   // (Hero Carousel logic is now dynamically initialized)
@@ -461,7 +451,7 @@ const initializeApp = () => {
     }
 
     function calculateQuizResult() {
-      const allProducts = window.RanjitCart.PRODUCTS || [];
+      const allProducts = (window.RanjitCart && window.RanjitCart.PRODUCTS) ? window.RanjitCart.PRODUCTS : [];
       let matchedProducts = [];
 
       let categoryKeywords = [];
@@ -715,9 +705,14 @@ const initializeApp = () => {
       }, 1000);
   }
 
-  Promise.all([
+  const dataFetchPromise = Promise.allSettled([
       Cart.init(),
-      window.fetchAndRenderLandingPage(),
+      window.fetchAndRenderLandingPage()
+  ]);
+  const safetyCapPromise = new Promise(resolve => setTimeout(resolve, 4500));
+
+  Promise.all([
+      Promise.race([dataFetchPromise, safetyCapPromise]),
       new Promise(resolve => setTimeout(resolve, 5000))
   ]).then(() => {
       if (msgInterval) clearInterval(msgInterval);
@@ -728,6 +723,7 @@ const initializeApp = () => {
       }
       document.body.classList.remove('overflow-hidden');
       document.body.classList.add('overflow-x-hidden');
+      setTimeout(initAutoScrolls, 300);
   }).catch(err => {
       console.error("App Initialization Error:", err);
       if (msgInterval) clearInterval(msgInterval);
@@ -885,13 +881,15 @@ window.fetchAndRenderLandingPage = async () => {
             // Re-trigger scroll animations for injected content
             setTimeout(() => {
                 if (window.IntersectionObserver) {
-                    const observer = new IntersectionObserver((entries) => {
+                    const observer = new IntersectionObserver((entries, obs) => {
                         entries.forEach(entry => {
                             if (entry.isIntersecting) {
-                                entry.target.classList.remove('opacity-0', 'translate-y-8');
+                                entry.target.classList.remove('opacity-0', 'translate-y-8', '-translate-x-8', 'translate-x-8');
+                                entry.target.classList.add('opacity-100', 'translate-y-0', 'translate-x-0');
+                                obs.unobserve(entry.target);
                             }
                         });
-                    }, { threshold: 0.1 });
+                    }, { rootMargin: '50px', threshold: 0.05 });
                     document.querySelectorAll('.animate-on-scroll').forEach(el => observer.observe(el));
                 }
             }, 100);
@@ -925,6 +923,9 @@ window.fetchAndRenderLandingPage = async () => {
 
         // Render Coupons
         const couponsContainer = document.getElementById('dynamic-coupons');
+        if (config.coupons && window.RanjitCart && window.RanjitCart.setDynamicCoupons) {
+            window.RanjitCart.setDynamicCoupons(config.coupons);
+        }
         if (couponsContainer && config.coupons && config.coupons.length > 0) {
             const couponItemsHTML = config.coupons.map(coup => {
                     const t = coup.theme || 'emerald';
@@ -1139,70 +1140,72 @@ function initHeroCarousel() {
     const dots = document.querySelectorAll('.carousel-dot');
     if (slides.length > 0 && dots.length > 0) {
       let currentSlide = 0;
-      let slideInterval;
-  
+
       function goToSlide(index) {
-        slides[currentSlide].classList.remove('opacity-100', 'z-10');
-        slides[currentSlide].classList.add('opacity-0', 'z-0', 'pointer-events-none');
-        const currentContent = slides[currentSlide].querySelector('.slide-content');
-        if (currentContent) {
-          currentContent.classList.remove('translate-y-0', 'opacity-100');
-          currentContent.classList.add('translate-y-8', 'opacity-0');
-        }
-        
-        dots[currentSlide].classList.remove('w-10', 'opacity-100');
-        dots[currentSlide].classList.add('w-3', 'opacity-40');
-  
+        slides.forEach((slide, i) => {
+          const content = slide.querySelector('.slide-content');
+          if (i === index) {
+            slide.classList.remove('opacity-0', 'z-0', 'pointer-events-none');
+            slide.classList.add('opacity-100', 'z-10');
+            if (content) {
+              content.classList.remove('translate-y-8', 'opacity-0');
+              content.classList.add('translate-y-0', 'opacity-100');
+            }
+          } else {
+            slide.classList.remove('opacity-100', 'z-10');
+            slide.classList.add('opacity-0', 'z-0', 'pointer-events-none');
+            if (content) {
+              content.classList.remove('translate-y-0', 'opacity-100');
+              content.classList.add('translate-y-8', 'opacity-0');
+            }
+          }
+        });
+
+        dots.forEach((dot, i) => {
+          if (i === index) {
+            dot.classList.remove('w-3', 'opacity-40');
+            dot.classList.add('w-10', 'opacity-100');
+          } else {
+            dot.classList.remove('w-10', 'opacity-100');
+            dot.classList.add('w-3', 'opacity-40');
+          }
+        });
+
         currentSlide = index;
-  
-        slides[currentSlide].classList.remove('opacity-0', 'z-0', 'pointer-events-none');
-        slides[currentSlide].classList.add('opacity-100', 'z-10');
-        
-        dots[currentSlide].classList.remove('w-3', 'opacity-40');
-        dots[currentSlide].classList.add('w-10', 'opacity-100');
-  
-        const newContent = slides[currentSlide].querySelector('.slide-content');
-        if (newContent) {
-          setTimeout(() => {
-            newContent.classList.remove('translate-y-8', 'opacity-0');
-            newContent.classList.add('translate-y-0', 'opacity-100');
-          }, 100);
-        }
       }
-  
+
       function nextSlide() {
         goToSlide((currentSlide + 1) % slides.length);
       }
-  
+
       function startSlideShow() {
-        if(slideInterval) clearInterval(slideInterval);
-        slideInterval = setInterval(nextSlide, 5000);
+        if (heroSlideInterval) clearInterval(heroSlideInterval);
+        heroSlideInterval = setInterval(nextSlide, 5000);
       }
-  
-      function resetSlideShow() {
-        if(slideInterval) clearInterval(slideInterval);
-        startSlideShow();
-      }
-  
+
       dots.forEach((dot, index) => {
-        dot.addEventListener('click', () => {
+        dot.onclick = () => {
           if (currentSlide !== index) {
             goToSlide(index);
-            resetSlideShow();
+            startSlideShow();
           }
-        });
+        };
       });
-  
+
+      goToSlide(0);
       startSlideShow();
     }
 }
 
-// Initialization is handled in the main DOMContentLoaded block at the top
+// Initialization is handled in the main entry block at the bottom
 
 
 
 
 function initAutoScrolls() {
+    autoScrollIntervals.forEach(id => clearInterval(id));
+    autoScrollIntervals = [];
+
     const scrollContainers = [
         document.getElementById('mobile-promo-banners'),
         document.querySelector('#dynamic-deal-of-day > div.flex.overflow-x-auto'),
@@ -1218,9 +1221,9 @@ function initAutoScrolls() {
         container.addEventListener('mouseenter', () => isHovered = true);
         container.addEventListener('mouseleave', () => isHovered = false);
         container.addEventListener('touchstart', () => isHovered = true, {passive: true});
-        container.addEventListener('touchend', () => { setTimeout(() => isHovered = false, 2000) }, {passive: true});
+        container.addEventListener('touchend', () => { setTimeout(() => isHovered = false, 5000) }, {passive: true});
         
-        setInterval(() => {
+        const intervalId = setInterval(() => {
             if (isHovered) return; // Pause on hover/touch
             
             // Allow 2px tolerance for floating point scroll widths
@@ -1240,7 +1243,8 @@ function initAutoScrolls() {
             } else {
                 container.scrollBy({ left: step, behavior: 'smooth' });
             }
-        }, 2000); // 2 seconds auto swipe
+        }, 4500); // Gentle 4.5s auto swipe
+        autoScrollIntervals.push(intervalId);
     });
 }
 

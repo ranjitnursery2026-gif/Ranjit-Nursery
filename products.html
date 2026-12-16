@@ -121,68 +121,74 @@
     </div>
   </nav>
 
-  <!-- Mobile App Header -->
-  <header class="md:hidden bg-white fixed top-0 w-full z-40 border-b border-gray-100 px-4 py-2 shadow-sm flex items-center justify-between">
-    <div class="flex items-center gap-0">
-      <a href="index.html" class="flex items-center gap-2">
-        <img src="/logo.png" alt="Ranjit Nursery Logo" class="h-9 w-auto scale-[1.3] object-contain origin-center -mr-2 -ml-1">
-        <h1 class="text-lg font-outfit font-bold text-primary leading-none">Products</h1>
-      </a>
+  <!-- Mobile App Header + Sticky Filter Bar -->
+  <header class="md:hidden bg-white/95 backdrop-blur-md sticky top-0 w-full z-40 border-b border-gray-100 shadow-sm">
+    <div class="px-3 py-2 flex items-center justify-between">
+      <div class="flex items-center gap-1.5">
+        <a href="index.html" class="min-w-[36px] min-h-[36px] rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-600" aria-label="Back to Home">
+          <i data-lucide="arrow-left" class="w-5 h-5"></i>
+        </a>
+        <img src="/logo.png" alt="Ranjit Nursery Logo" class="h-8 w-auto object-contain">
+        <h1 class="text-base font-outfit font-bold text-primary leading-none">Catalog</h1>
+      </div>
+      <div class="flex items-center gap-1">
+        <button type="button" class="text-gray-600 min-w-[40px] min-h-[40px] rounded-full hover:bg-gray-100 flex items-center justify-center" onclick="window.openModal('search-modal')" aria-label="Global Search">
+          <i data-lucide="search" class="w-5 h-5"></i>
+        </button>
+        <button type="button" class="text-gray-600 min-w-[40px] min-h-[40px] rounded-full hover:bg-gray-100 flex items-center justify-center" onclick="window.RanjitCart.openAuthModal()" aria-label="Account">
+          <i data-lucide="user-circle" class="w-5 h-5"></i>
+        </button>
+      </div>
     </div>
-    <div class="flex items-center gap-3">
-      <button class="text-gray-600 p-1" onclick="window.openModal('search-modal')">
-        <i data-lucide="search" class="w-5 h-5"></i>
+
+    <!-- Inline Search & Sort Row -->
+    <div class="px-3 pb-2 flex items-center gap-2">
+      <div class="relative flex-1">
+        <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        <input type="search" id="products-inline-search" oninput="window.RanjitCart.searchProductsInline(this.value)" placeholder="Filter plants, seeds..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-gray-100 border border-gray-200/70 focus:bg-white focus:border-primary outline-none text-base sm:text-sm">
+      </div>
+      <select aria-label="Sort products" onchange="window.RanjitCart.sortProducts(this.value)" class="px-2.5 py-2 rounded-xl bg-gray-100 border border-gray-200/70 text-xs font-semibold text-gray-700 outline-none focus:border-primary shrink-0">
+        <option value="featured">Featured</option>
+        <option value="price-asc">Price: Low</option>
+        <option value="price-desc">Price: High</option>
+        <option value="name-asc">Name A-Z</option>
+      </select>
+    </div>
+
+    <!-- Horizontal Scrollable Category Pills -->
+    <div id="mobile-vertical-sidebar" class="flex items-center gap-2 overflow-x-auto px-3 pb-2.5 hide-scrollbar snap-x">
+      <button type="button" onclick="window.RanjitCart.clearFilter(); setActiveMobileCategory(this)" class="mobile-cat-btn shrink-0 snap-start px-3.5 py-1.5 rounded-full text-xs font-bold border border-primary bg-primary text-white shadow-sm flex items-center gap-1.5 transition-all">
+        <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i> All
       </button>
-      <button class="text-gray-600 p-1" onclick="window.RanjitCart.openAuthModal()">
-        <i data-lucide="user-circle" class="w-5 h-5"></i>
+      <button type="button" onclick="window.RanjitCart.filterProducts('Indoor Plants'); setActiveMobileCategory(this)" class="mobile-cat-btn shrink-0 snap-start px-3.5 py-1.5 rounded-full text-xs font-semibold border border-gray-200 bg-white text-gray-700 flex items-center gap-1.5 transition-all">
+        <i data-lucide="home" class="w-3.5 h-3.5 text-emerald-600"></i> Indoor
+      </button>
+      <button type="button" onclick="window.RanjitCart.filterProducts('Outdoor Plants'); setActiveMobileCategory(this)" class="mobile-cat-btn shrink-0 snap-start px-3.5 py-1.5 rounded-full text-xs font-semibold border border-gray-200 bg-white text-gray-700 flex items-center gap-1.5 transition-all">
+        <i data-lucide="sun" class="w-3.5 h-3.5 text-green-500"></i> Outdoor
+      </button>
+      <button type="button" onclick="window.RanjitCart.filterProducts('Flowers'); setActiveMobileCategory(this)" class="mobile-cat-btn shrink-0 snap-start px-3.5 py-1.5 rounded-full text-xs font-semibold border border-gray-200 bg-white text-gray-700 flex items-center gap-1.5 transition-all">
+        <i data-lucide="flower-2" class="w-3.5 h-3.5 text-pink-500"></i> Flowers
+      </button>
+      <button type="button" onclick="window.RanjitCart.filterProducts('Vegetables'); setActiveMobileCategory(this)" class="mobile-cat-btn shrink-0 snap-start px-3.5 py-1.5 rounded-full text-xs font-semibold border border-gray-200 bg-white text-gray-700 flex items-center gap-1.5 transition-all">
+        <i data-lucide="carrot" class="w-3.5 h-3.5 text-orange-600"></i> Veggies
+      </button>
+      <button type="button" onclick="window.RanjitCart.filterProducts('Show Plants'); setActiveMobileCategory(this)" class="mobile-cat-btn shrink-0 snap-start px-3.5 py-1.5 rounded-full text-xs font-semibold border border-gray-200 bg-white text-gray-700 flex items-center gap-1.5 transition-all">
+        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-yellow-500"></i> Show
+      </button>
+      <button type="button" onclick="window.RanjitCart.filterProducts('Seeds'); setActiveMobileCategory(this)" class="mobile-cat-btn shrink-0 snap-start px-3.5 py-1.5 rounded-full text-xs font-semibold border border-gray-200 bg-white text-gray-700 flex items-center gap-1.5 transition-all">
+        <i data-lucide="sprout" class="w-3.5 h-3.5 text-orange-500"></i> Seeds
+      </button>
+      <button type="button" onclick="window.RanjitCart.filterProducts('Pots'); setActiveMobileCategory(this)" class="mobile-cat-btn shrink-0 snap-start px-3.5 py-1.5 rounded-full text-xs font-semibold border border-gray-200 bg-white text-gray-700 flex items-center gap-1.5 transition-all">
+        <i data-lucide="package" class="w-3.5 h-3.5 text-blue-500"></i> Pots
+      </button>
+      <button type="button" onclick="window.RanjitCart.filterProducts('Tools'); setActiveMobileCategory(this)" class="mobile-cat-btn shrink-0 snap-start px-3.5 py-1.5 rounded-full text-xs font-semibold border border-gray-200 bg-white text-gray-700 flex items-center gap-1.5 transition-all">
+        <i data-lucide="wrench" class="w-3.5 h-3.5 text-gray-600"></i> Tools
       </button>
     </div>
   </header>
 
-  <!-- Mobile Category Strip removed for vertical sidebar layout -->
-
   <!-- Products Main Layout -->
-  <section class="max-w-7xl mx-auto px-0 md:px-8 pt-[52px] md:pt-10 pb-24 md:pb-10 min-h-screen flex flex-row gap-0 md:gap-8 relative items-start">
-    
-    <!-- Mobile Vertical Sidebar -->
-    <aside class="w-[85px] shrink-0 block md:hidden bg-gray-50/80 backdrop-blur-md border-r border-gray-100 overflow-y-auto h-[calc(100vh-120px)] sticky top-[52px] pb-20 custom-scrollbar z-30" id="mobile-vertical-sidebar">
-      <button onclick="window.RanjitCart.clearFilter(); setActiveMobileCategory(this)" class="mobile-cat-btn w-full py-4 px-1 flex flex-col items-center justify-center gap-1.5 border-l-4 border-primary bg-white text-primary transition-all relative shadow-[2px_0_10px_rgba(0,0,0,0.02)] z-10">
-        <div class="bg-primary/10 p-2.5 rounded-2xl mb-0.5"><i data-lucide="layout-grid" class="w-6 h-6"></i></div>
-        <span class="text-[10px] font-bold text-center leading-tight">All</span>
-      </button>
-      <button onclick="window.RanjitCart.filterProducts('Indoor Plants'); setActiveMobileCategory(this)" class="mobile-cat-btn w-full py-4 px-1 flex flex-col items-center justify-center gap-1.5 border-l-4 border-transparent text-gray-500 hover:bg-gray-100 transition-all">
-        <div class="bg-white p-2.5 rounded-2xl mb-0.5 shadow-sm border border-gray-100"><i data-lucide="home" class="w-6 h-6 text-emerald-600"></i></div>
-        <span class="text-[10px] font-medium text-center leading-tight">Indoor</span>
-      </button>
-      <button onclick="window.RanjitCart.filterProducts('Outdoor Plants'); setActiveMobileCategory(this)" class="mobile-cat-btn w-full py-4 px-1 flex flex-col items-center justify-center gap-1.5 border-l-4 border-transparent text-gray-500 hover:bg-gray-100 transition-all">
-        <div class="bg-white p-2.5 rounded-2xl mb-0.5 shadow-sm border border-gray-100"><i data-lucide="sun" class="w-6 h-6 text-green-500"></i></div>
-        <span class="text-[10px] font-medium text-center leading-tight">Outdoor</span>
-      </button>
-      <button onclick="window.RanjitCart.filterProducts('Flowers'); setActiveMobileCategory(this)" class="mobile-cat-btn w-full py-4 px-1 flex flex-col items-center justify-center gap-1.5 border-l-4 border-transparent text-gray-500 hover:bg-gray-100 transition-all">
-        <div class="bg-white p-2.5 rounded-2xl mb-0.5 shadow-sm border border-gray-100"><i data-lucide="flower-2" class="w-6 h-6 text-pink-500"></i></div>
-        <span class="text-[10px] font-medium text-center leading-tight">Flower</span>
-      </button>
-      <button onclick="window.RanjitCart.filterProducts('Vegetables'); setActiveMobileCategory(this)" class="mobile-cat-btn w-full py-4 px-1 flex flex-col items-center justify-center gap-1.5 border-l-4 border-transparent text-gray-500 hover:bg-gray-100 transition-all">
-        <div class="bg-white p-2.5 rounded-2xl mb-0.5 shadow-sm border border-gray-100"><i data-lucide="carrot" class="w-6 h-6 text-orange-600"></i></div>
-        <span class="text-[10px] font-medium text-center leading-tight">Veg</span>
-      </button>
-      <button onclick="window.RanjitCart.filterProducts('Show Plants'); setActiveMobileCategory(this)" class="mobile-cat-btn w-full py-4 px-1 flex flex-col items-center justify-center gap-1.5 border-l-4 border-transparent text-gray-500 hover:bg-gray-100 transition-all">
-        <div class="bg-white p-2.5 rounded-2xl mb-0.5 shadow-sm border border-gray-100"><i data-lucide="sparkles" class="w-6 h-6 text-yellow-500"></i></div>
-        <span class="text-[10px] font-medium text-center leading-tight">Show</span>
-      </button>
-      <button onclick="window.RanjitCart.filterProducts('Seeds'); setActiveMobileCategory(this)" class="mobile-cat-btn w-full py-4 px-1 flex flex-col items-center justify-center gap-1.5 border-l-4 border-transparent text-gray-500 hover:bg-gray-100 transition-all">
-        <div class="bg-white p-2.5 rounded-2xl mb-0.5 shadow-sm border border-gray-100"><i data-lucide="sprout" class="w-6 h-6 text-orange-500"></i></div>
-        <span class="text-[10px] font-medium text-center leading-tight">Seeds</span>
-      </button>
-      <button onclick="window.RanjitCart.filterProducts('Pots'); setActiveMobileCategory(this)" class="mobile-cat-btn w-full py-4 px-1 flex flex-col items-center justify-center gap-1.5 border-l-4 border-transparent text-gray-500 hover:bg-gray-100 transition-all">
-        <div class="bg-white p-2.5 rounded-2xl mb-0.5 shadow-sm border border-gray-100"><i data-lucide="package" class="w-6 h-6 text-blue-500"></i></div>
-        <span class="text-[10px] font-medium text-center leading-tight">Pots</span>
-      </button>
-      <button onclick="window.RanjitCart.filterProducts('Tools'); setActiveMobileCategory(this)" class="mobile-cat-btn w-full py-4 px-1 flex flex-col items-center justify-center gap-1.5 border-l-4 border-transparent text-gray-500 hover:bg-gray-100 transition-all">
-        <div class="bg-white p-2.5 rounded-2xl mb-0.5 shadow-sm border border-gray-100"><i data-lucide="wrench" class="w-6 h-6 text-gray-600"></i></div>
-        <span class="text-[10px] font-medium text-center leading-tight">Tools</span>
-      </button>
-    </aside>
+  <section class="max-w-7xl mx-auto px-3 md:px-8 pt-4 md:pt-10 pb-24 md:pb-10 min-h-screen flex flex-col md:flex-row gap-4 md:gap-8 relative items-start">
 
     <!-- Left Sidebar (Desktop) -->
     <aside class="w-64 flex-shrink-0 hidden md:block">
@@ -197,7 +203,7 @@
     </aside>
 
     <!-- Right Content Area -->
-    <main class="flex-1 min-w-0 p-3 md:p-0 bg-white md:bg-transparent min-h-[calc(100vh-130px)]">
+    <main class="w-full flex-1 min-w-0 bg-transparent min-h-[calc(100vh-180px)]">
       
       <!-- Filter Status UI -->
       <div id="filter-status-container" class="hidden flex-wrap items-center justify-between mb-4 bg-white p-2.5 md:p-4 rounded-xl md:rounded-2xl shadow-sm border border-gray-100 gap-2">
@@ -230,13 +236,13 @@
   </section>
 
   <!-- Main Footer -->
-  <footer class="bg-gray-900 text-gray-300 pt-20 pb-10 border-t-4 border-primary">
+  <footer class="bg-gray-900 text-gray-300 pt-14 md:pt-20 pb-24 md:pb-10 border-t-4 border-primary">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-16">
         <div class="space-y-4">
-          <div class="flex items-center gap-2 mb-6">
-            <img src="/logo.png" alt="Ranjit Nursery Logo" class="h-[60px] w-auto scale-[1.3] object-contain origin-center -mr-2 -ml-2">
-            <h2 class="text-2xl font-outfit font-bold text-white">Ranjit Nursery</h2>
+          <div class="flex items-center gap-3 mb-6">
+            <img src="/logo.png" alt="Ranjit Nursery Logo" class="h-14 w-auto object-contain bg-white/10 p-1.5 rounded-xl backdrop-blur-sm">
+            <h2 class="text-2xl font-outfit font-bold text-white leading-none">Ranjit Nursery</h2>
           </div>
           <p class="text-sm text-gray-400 leading-relaxed">Your trusted 5-star wholesale nursery in Rourkela, Odisha. Delivering premium plants and landscaping solutions with a commitment to quality and nature.</p>
         </div>
@@ -253,25 +259,25 @@
   </footer>
 
   <!-- ================= BOTTOM NAVIGATION BAR (MOBILE) ================= -->
-  <nav class="md:hidden fixed bottom-0 w-full bg-white border-t border-gray-200 z-50 px-2 py-2 flex justify-between items-center pb-safe">
-    <a href="index.html" class="flex flex-col items-center justify-center w-1/4 text-gray-500 hover:text-primary transition-colors">
-      <i data-lucide="home" class="w-6 h-6"></i>
-      <span class="text-[10px] font-medium mt-1">Home</span>
+  <nav class="md:hidden fixed bottom-0 w-full bg-white/95 backdrop-blur-md border-t border-gray-200 z-50 px-2 pt-1.5 pb-safe flex justify-between items-center shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
+    <a href="index.html" class="flex flex-col items-center justify-center w-1/4 min-h-[48px] text-gray-500 hover:text-primary active:scale-95 transition-all">
+      <i data-lucide="home" class="w-5 h-5"></i>
+      <span class="text-[11px] font-medium mt-0.5">Home</span>
     </a>
-    <a href="products.html" class="flex flex-col items-center justify-center w-1/4 text-primary">
-      <i data-lucide="layout-grid" class="w-6 h-6"></i>
-      <span class="text-[10px] font-medium mt-1">Shop</span>
+    <a href="products.html" class="flex flex-col items-center justify-center w-1/4 min-h-[48px] text-primary active:scale-95 transition-transform">
+      <i data-lucide="layout-grid" class="w-5 h-5"></i>
+      <span class="text-[11px] font-semibold mt-0.5">Shop</span>
     </a>
-    <a href="#" class="cart-icon-btn flex flex-col items-center justify-center w-1/4 text-gray-500 hover:text-primary transition-colors relative">
+    <a href="#" class="cart-icon-btn flex flex-col items-center justify-center w-1/4 min-h-[48px] text-gray-500 hover:text-primary active:scale-95 transition-all relative">
       <div class="relative">
-        <i data-lucide="shopping-cart" class="w-6 h-6"></i>
-        <span class="cart-badge hidden absolute -top-1 -right-2 bg-accent text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center shadow-md">0</span>
+        <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+        <span class="cart-badge hidden absolute -top-1.5 -right-2 bg-accent text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center shadow-md">0</span>
       </div>
-      <span class="text-[10px] font-medium mt-1">Cart</span>
+      <span class="text-[11px] font-medium mt-0.5">Cart</span>
     </a>
-    <a href="#" onclick="window.RanjitCart.openTrackModal()" class="flex flex-col items-center justify-center w-1/4 text-gray-500 hover:text-primary transition-colors">
-      <i data-lucide="truck" class="w-6 h-6"></i>
-      <span class="text-[10px] font-medium mt-1">Track</span>
+    <a href="#" onclick="window.RanjitCart.openTrackModal(); return false;" class="flex flex-col items-center justify-center w-1/4 min-h-[48px] text-gray-500 hover:text-primary active:scale-95 transition-all">
+      <i data-lucide="truck" class="w-5 h-5"></i>
+      <span class="text-[11px] font-medium mt-0.5">Track</span>
     </a>
   </nav>
   <!-- ================= END BOTTOM NAVIGATION BAR ================= -->
@@ -279,15 +285,15 @@
   <!-- Scripts -->
   <script type="module" src="/main.js"></script>
 
-  <!-- Cart Drawer & Checkout Modals (same as index.html) -->
+  <!-- Cart Drawer & Checkout Modals -->
   <div id="cart-overlay" class="fixed inset-0 z-[90] bg-black/50 backdrop-blur-sm hidden opacity-0 transition-opacity duration-300"></div>
-  <aside id="cart-drawer" class="fixed top-0 right-0 z-[95] h-full w-full max-w-md bg-white shadow-2xl transform translate-x-full transition-transform duration-300 ease-in-out flex flex-col">
-    <!-- Drawer content injected by cart.js logic, we just need the structural shell -->
-    <div class="flex items-center justify-between p-6 border-b border-gray-100">
-      <h3 class="text-xl font-outfit font-bold text-gray-900 flex items-center gap-2"><i data-lucide="shopping-cart" class="w-5 h-5 text-primary"></i> Your Cart</h3>
+  <aside id="cart-drawer" class="fixed top-0 right-0 z-[95] h-[100dvh] w-full max-w-md bg-white shadow-2xl transform translate-x-full transition-transform duration-300 ease-in-out flex flex-col overflow-hidden">
+    <!-- Drawer content injected by cart.js logic -->
+    <div class="flex items-center justify-between p-4 sm:p-6 border-b border-gray-100">
+      <h3 class="text-lg sm:text-xl font-outfit font-bold text-gray-900 flex items-center gap-2"><i data-lucide="shopping-cart" class="w-5 h-5 text-primary"></i> Your Cart</h3>
       <button id="cart-drawer-close" class="text-gray-400 hover:text-gray-700 p-2 rounded-xl hover:bg-gray-100 transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button>
     </div>
-    <div class="flex-1 overflow-y-auto p-6 flex flex-col gap-4 relative z-10">
+    <div class="flex-1 overflow-y-auto p-4 sm:p-6 flex flex-col gap-4 relative z-10">
       <div id="cart-empty" class="text-center py-16 shrink-0">
         <i data-lucide="shopping-bag" class="w-16 h-16 text-gray-200 mx-auto mb-4"></i>
         <p class="text-gray-400 font-medium">Your cart is empty</p>
@@ -303,39 +309,39 @@
       </div>
     </div>
     <!-- Drawer Footer -->
-    <div class="border-t border-gray-100 p-6 bg-gray-50/95 backdrop-blur-sm relative z-10">
+    <div class="border-t border-gray-100 p-4 sm:p-6 pb-safe bg-gray-50/95 backdrop-blur-sm relative z-10">
       
       <!-- Pincode Checker -->
-      <div id="drawer-pincode-container" class="mb-5 bg-white p-3 rounded-xl border border-gray-100 shadow-sm">
+      <div id="drawer-pincode-container" class="mb-3 sm:mb-5 bg-white p-3 rounded-xl border border-gray-100 shadow-sm">
         <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2"><i data-lucide="map-pin" class="w-3 h-3 inline"></i> Check Delivery Availability</label>
         <div class="flex gap-2">
-          <input type="text" id="drawer-pincode" maxlength="6" pattern="[0-9]{6}" class="w-full px-3 py-2 rounded-lg border border-gray-200 focus:ring-2 focus:ring-primary outline-none text-sm" placeholder="Enter 6-digit Pincode">
-          <button type="button" onclick="window.RanjitCart.checkDrawerPincode()" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-4 py-2 rounded-lg text-sm font-bold transition-colors">Check</button>
+          <input type="text" inputmode="numeric" id="drawer-pincode" maxlength="6" pattern="[0-9]{6}" class="w-full px-3 py-2 rounded-lg border border-gray-200 focus:ring-2 focus:ring-primary outline-none text-base sm:text-sm" placeholder="Enter 6-digit Pincode">
+          <button type="button" onclick="window.RanjitCart.checkDrawerPincode()" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-4 py-2 rounded-lg text-sm font-bold transition-colors shrink-0">Check</button>
         </div>
         <p id="drawer-pincode-msg" class="text-xs mt-2 hidden font-semibold"></p>
       </div>
 
-      <div class="flex justify-between items-center mb-4">
+      <div class="flex justify-between items-center mb-3 sm:mb-4">
         <span class="text-gray-600 font-medium">Subtotal</span>
-        <span id="cart-subtotal" class="text-2xl font-outfit font-extrabold text-primary">₹0</span>
+        <span id="cart-subtotal" class="text-xl sm:text-2xl font-outfit font-extrabold text-primary">₹0</span>
       </div>
       <button id="cart-checkout-btn" disabled
-        class="w-full bg-primary hover:bg-emerald-800 disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-bold py-4 rounded-2xl transition-all shadow-lg flex items-center justify-center gap-2 text-base">
+        class="w-full bg-primary hover:bg-emerald-800 disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-bold py-3.5 sm:py-4 rounded-2xl transition-all shadow-lg flex items-center justify-center gap-2 text-base">
         <i data-lucide="credit-card" class="w-5 h-5"></i> Proceed to Checkout
       </button>
     </div>
   </aside>
 
   <div id="checkout-modal"
-    class="fixed inset-0 z-[100] hidden items-center justify-center p-4 sm:p-6 opacity-0 transition-opacity duration-300 flex">
+    class="fixed inset-0 z-[100] hidden items-end sm:items-center justify-center p-0 sm:p-6 opacity-0 transition-opacity duration-300 flex">
     <div id="checkout-overlay" class="absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
     <div id="checkout-content"
-      class="relative z-10 bg-white rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl transform scale-95 transition-transform duration-300">
+      class="relative z-10 bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-2xl max-h-[92dvh] overflow-y-auto shadow-2xl transform scale-95 transition-transform duration-300">
       <!-- Modal Header -->
       <div
-        class="sticky top-0 bg-white/95 backdrop-blur-md p-6 border-b border-gray-100 flex items-center justify-between rounded-t-3xl z-10">
-        <h3 class="text-2xl font-outfit font-bold text-gray-900 flex items-center gap-2">
-          <i data-lucide="package" class="w-6 h-6 text-primary"></i> Checkout
+        class="sticky top-0 bg-white/95 backdrop-blur-md p-4 sm:p-6 border-b border-gray-100 flex items-center justify-between rounded-t-3xl z-10">
+        <h3 class="text-xl sm:text-2xl font-outfit font-bold text-gray-900 flex items-center gap-2">
+          <i data-lucide="package" class="w-5 h-5 sm:w-6 sm:h-6 text-primary"></i> Checkout
         </h3>
         <button id="checkout-close"
           class="text-gray-400 hover:text-gray-700 p-2 rounded-xl hover:bg-gray-100 transition-colors">
@@ -343,13 +349,38 @@
         </button>
       </div>
       <!-- Modal Body -->
-      <div class="p-6 space-y-6">
+      <div class="p-4 sm:p-6 space-y-5 sm:space-y-6">
         <!-- Order Summary -->
         <div>
           <h4 class="font-bold text-gray-900 mb-3 flex items-center gap-2 text-sm uppercase tracking-wider">
             <i data-lucide="receipt" class="w-4 h-4 text-primary"></i> Order Summary
           </h4>
           <div id="checkout-order-summary" class="bg-gray-50 rounded-2xl p-4 border border-gray-100"></div>
+        </div>
+
+        <!-- Add-ons Section -->
+        <div id="checkout-addons-section" class="hidden">
+          <h4 class="font-bold text-gray-900 mb-3 flex items-center gap-2 text-sm uppercase tracking-wider">
+            <i data-lucide="plus-circle" class="w-4 h-4 text-primary"></i> Frequently Bought Together
+          </h4>
+          <div class="flex overflow-x-auto gap-3 snap-x snap-mandatory pb-2 custom-scrollbar hide-scrollbar" id="checkout-addons-container">
+          </div>
+        </div>
+
+        <!-- Gifting Section -->
+        <div id="checkout-gifting-section" class="hidden">
+          <div class="bg-amber-50 border border-amber-100 rounded-xl p-4">
+            <label class="flex items-center gap-3 cursor-pointer">
+              <input type="checkbox" id="checkout-is-gift" class="w-5 h-5 text-amber-500 rounded focus:ring-amber-500 border-amber-300" onchange="window.RanjitCart.toggleGift()">
+              <div>
+                <span class="font-bold text-gray-900 flex items-center gap-2">Pack as a Gift <i data-lucide="gift" class="w-4 h-4 text-amber-500"></i></span>
+                <span class="text-xs text-gray-600 block mt-0.5" id="gifting-fee-text">Add premium gift wrapping (+₹49)</span>
+              </div>
+            </label>
+            <div id="gift-message-container" class="mt-3 hidden">
+              <textarea id="checkout-gift-message" rows="2" class="w-full px-3 py-2 rounded-lg border border-amber-200 focus:ring-2 focus:ring-amber-500 outline-none text-sm resize-none" placeholder="Write a personalized gift message..."></textarea>
+            </div>
+          </div>
         </div>
 
         <!-- Shipping Method Section -->
@@ -360,10 +391,27 @@
           <select id="checkout-shipping" required
             class="w-full px-3 py-2 text-sm rounded-lg border border-gray-200 focus:ring-2 focus:ring-primary focus:border-primary transition-colors outline-none bg-white">
             <option value="" disabled selected>--Select Shipping Method--</option>
-            <option value="Standard (3-5 days)">Standard Delivery (3-5 days)</option>
-            <option value="Express (1-2 days)">Express Delivery (1-2 days)</option>
+            <option value="Standard (3-5 days)">Standard Delivery (3-5 days) - ₹49</option>
+            <option value="Express (1-2 days)">Express Delivery (1-2 days) - ₹79</option>
             <option value="Store Pickup">Store Pickup — Bisra Chowk, Rourkela</option>
           </select>
+
+          <!-- Delivery Date & Time -->
+          <div id="checkout-date-section" class="hidden mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-medium text-gray-600 mb-1">Preferred Delivery Date</label>
+              <input type="date" id="checkout-delivery-date" class="w-full px-3 py-2 rounded-lg border border-gray-200 focus:ring-2 focus:ring-primary outline-none text-sm bg-white">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-600 mb-1">Preferred Time Slot</label>
+              <select id="checkout-delivery-time" class="w-full px-3 py-2 rounded-lg border border-gray-200 focus:ring-2 focus:ring-primary outline-none text-sm bg-white">
+                <option value="">Anytime</option>
+                <option value="Morning (9 AM - 1 PM)">Morning (9 AM - 1 PM)</option>
+                <option value="Afternoon (1 PM - 5 PM)">Afternoon (1 PM - 5 PM)</option>
+                <option value="Evening (5 PM - 8 PM)">Evening (5 PM - 8 PM)</option>
+              </select>
+            </div>
+          </div>
         </div>
 
         <!-- Promo Code Section -->
@@ -402,12 +450,36 @@
                   placeholder="+91 XXXXX XXXXX">
               </div>
             </div>
-            <div>
-              <label class="block text-sm font-medium text-gray-600 mb-1">Delivery Address *</label>
-              <textarea id="checkout-address" rows="2" required
-                class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-primary focus:border-primary transition-colors outline-none resize-none"
-                placeholder="House No., Street, City, PIN Code"></textarea>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-medium text-gray-600 mb-1">Delivery Address *</label>
+                <textarea id="checkout-address" rows="2" required
+                  class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-primary focus:border-primary transition-colors outline-none resize-none"
+                  placeholder="House No., Street, City"></textarea>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-600 mb-1">Delivery Pincode *</label>
+                <div class="relative">
+                  <input type="text" inputmode="numeric" id="checkout-pincode" required maxlength="6"
+                    class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-primary focus:border-primary transition-colors outline-none pr-10 text-base sm:text-sm"
+                    placeholder="e.g. 769001">
+                  <span id="pincode-status-icon" class="absolute right-3 top-1/2 transform -translate-y-1/2 flex items-center justify-center"></span>
+                </div>
+                <p id="pincode-error" class="text-xs text-red-500 mt-1 hidden font-semibold">Sorry, we don't deliver to this area yet.</p>
+              </div>
             </div>
+
+            <!-- Order Notes -->
+            <div id="checkout-notes-section" class="hidden">
+              <label class="block text-sm font-medium text-gray-600 mb-1">Special Delivery Instructions (Optional)</label>
+              <textarea id="checkout-notes" rows="2" class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-primary outline-none resize-none" placeholder="e.g. Leave at the door, call before arriving..."></textarea>
+            </div>
+
+            <!-- Save Details Checkbox -->
+            <label class="flex items-center gap-2 cursor-pointer mt-2 w-max">
+              <input type="checkbox" id="checkout-save-details" class="w-4 h-4 text-primary rounded focus:ring-primary border-gray-300" checked>
+              <span class="text-sm font-medium text-gray-600">Save my details for faster checkout</span>
+            </label>
           </div>
         </div>
 
@@ -454,8 +526,8 @@
             </div>
             <div class="mt-4">
               <label class="block text-sm font-medium text-gray-600 mb-1">Enter UPI Transaction Ref No. / UTR No. *</label>
-              <input type="text" id="checkout-utr" maxlength="12" pattern="[0-9]{12}"
-                class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-primary focus:border-primary transition-colors outline-none"
+              <input type="text" inputmode="numeric" id="checkout-utr" maxlength="12" pattern="[0-9]{12}"
+                class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-primary focus:border-primary transition-colors outline-none text-base sm:text-sm"
                 placeholder="e.g. 412345678901 (12 digits)">
               <p id="utr-error" class="text-xs text-red-500 mt-1 hidden font-semibold">Please enter a valid 12-digit UTR number.</p>
             </div>
@@ -477,36 +549,126 @@
             <div class="bg-white px-4 py-2 rounded-lg border border-gray-300 font-bold text-lg tracking-widest text-gray-800 shadow-inner select-none" id="captcha-question">
               <!-- JS will fill this, e.g. 5 + 3 = -->
             </div>
-            <input type="text" id="captcha-answer" maxlength="2" class="w-20 px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-primary focus:border-primary text-center font-bold outline-none" placeholder="?">
+            <input type="text" inputmode="numeric" id="captcha-answer" maxlength="2" class="w-20 px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-primary focus:border-primary text-center font-bold outline-none text-base sm:text-sm" placeholder="?">
           </div>
           <p id="captcha-error" class="text-xs text-red-500 mt-2 hidden font-semibold">Incorrect answer. Please try again.</p>
         </div>
       </div>
       <!-- Modal Footer -->
-      <div class="sticky bottom-0 bg-white/95 backdrop-blur-md p-6 border-t border-gray-100 rounded-b-3xl">
+      <div class="sticky bottom-0 bg-white/95 backdrop-blur-md p-4 sm:p-6 pb-safe border-t border-gray-100 rounded-b-3xl">
         <button id="place-order-btn"
-          class="w-full bg-[#25D366] hover:bg-[#1ebd5a] text-white font-bold py-4 rounded-2xl transition-all shadow-lg shadow-[#25D366]/30 flex items-center justify-center gap-2 text-base">
+          class="w-full bg-[#25D366] hover:bg-[#1ebd5a] text-white font-bold py-3.5 sm:py-4 rounded-2xl transition-all shadow-lg shadow-[#25D366]/30 flex items-center justify-center gap-2 text-base">
           <i data-lucide="message-circle" class="w-5 h-5"></i> Place Order via WhatsApp
         </button>
       </div>
     </div>
   </div>
 
-  <!-- Auth / Login Modal -->
-  <div id="auth-modal" class="fixed inset-0 z-[120] hidden bg-gray-900/80 backdrop-blur-sm flex justify-center items-center px-4">
-    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden transform transition-transform duration-300">
+  <!-- Track Order Modal -->
+  <div id="track-order-modal" class="fixed inset-0 z-[110] hidden bg-gray-900/80 backdrop-blur-sm flex justify-center items-end sm:items-center p-0 sm:p-4 opacity-0 transition-opacity duration-300 overflow-y-auto">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90dvh] overflow-y-auto transform transition-transform duration-300">
+      <div class="p-4 sm:p-6 border-b border-gray-100 flex items-center justify-between sticky top-0 bg-white z-10">
+        <h2 class="text-xl sm:text-2xl font-outfit font-bold text-gray-900">Track Your Order</h2>
+        <button onclick="window.closeModal('track-order-modal')" class="p-2 text-gray-400 hover:text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-4 sm:p-6 bg-gray-50 pb-safe">
+        <div id="track-order-history" class="hidden space-y-4"></div>
+        <form id="track-order-form" onsubmit="event.preventDefault(); window.RanjitCart.trackOrder();" class="space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-bold text-gray-700 mb-1">Order ID</label>
+              <input type="text" id="track-order-id" placeholder="ORD-YYYYMMDD-XXXX" required class="w-full border border-gray-300 rounded-lg px-4 py-3 outline-none focus:border-primary focus:ring-1 focus:ring-primary font-mono text-base sm:text-sm uppercase">
+            </div>
+            <div>
+              <label class="block text-sm font-bold text-gray-700 mb-1">Phone Number</label>
+              <input type="tel" inputmode="tel" id="track-order-phone" placeholder="10-digit number" required class="w-full border border-gray-300 rounded-lg px-4 py-3 outline-none focus:border-primary focus:ring-1 focus:ring-primary font-mono text-base sm:text-sm">
+            </div>
+          </div>
+          <button type="submit" id="track-order-btn" class="w-full bg-primary hover:bg-emerald-800 text-white font-bold py-3 rounded-xl shadow-md transition-all flex items-center justify-center gap-2">
+            <i data-lucide="search" class="w-5 h-5"></i> Track Order
+          </button>
+        </form>
+        <div id="track-order-result" class="mt-8 hidden"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Write Review Modal -->
+  <div id="write-review-modal" class="fixed inset-0 z-[120] hidden bg-gray-900/90 backdrop-blur-sm flex justify-center items-center px-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden transform transition-transform duration-300">
       <div class="p-6 border-b border-gray-100 flex items-center justify-between">
+        <h2 class="text-xl font-outfit font-bold text-gray-900 flex items-center gap-2"><i data-lucide="star" class="w-5 h-5 text-amber-500 fill-amber-500"></i> Write a Review</h2>
+        <button onclick="window.closeModal('write-review-modal')" class="p-2 text-gray-400 hover:text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-6">
+        <form id="write-review-form" onsubmit="event.preventDefault(); window.RanjitCart.submitReview();" class="space-y-4">
+          <input type="hidden" id="review-product-id">
+          <input type="hidden" id="review-order-id">
+          <input type="hidden" id="review-customer-name">
+          <div class="flex items-center gap-4 bg-gray-50 p-3 rounded-lg border border-gray-100 mb-4">
+            <img id="review-product-img" src="" class="w-12 h-12 object-cover rounded shadow-sm">
+            <div>
+              <p class="text-xs text-gray-500 font-semibold uppercase tracking-wider" id="review-product-cat"></p>
+              <h3 class="font-bold text-gray-900" id="review-product-name"></h3>
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm font-bold text-gray-700 mb-2 text-center">How would you rate this product?</label>
+            <div class="flex items-center justify-center gap-2" id="star-rating-container">
+              <button type="button" class="star-btn text-gray-300 hover:text-amber-500 transition-colors" data-rating="1"><i data-lucide="star" class="w-8 h-8 pointer-events-none"></i></button>
+              <button type="button" class="star-btn text-gray-300 hover:text-amber-500 transition-colors" data-rating="2"><i data-lucide="star" class="w-8 h-8 pointer-events-none"></i></button>
+              <button type="button" class="star-btn text-gray-300 hover:text-amber-500 transition-colors" data-rating="3"><i data-lucide="star" class="w-8 h-8 pointer-events-none"></i></button>
+              <button type="button" class="star-btn text-gray-300 hover:text-amber-500 transition-colors" data-rating="4"><i data-lucide="star" class="w-8 h-8 pointer-events-none"></i></button>
+              <button type="button" class="star-btn text-gray-300 hover:text-amber-500 transition-colors" data-rating="5"><i data-lucide="star" class="w-8 h-8 pointer-events-none"></i></button>
+            </div>
+            <input type="hidden" id="review-rating" required>
+            <p id="review-rating-error" class="text-red-500 text-xs text-center mt-1 hidden">Please select a star rating.</p>
+          </div>
+          <div>
+            <label class="block text-sm font-bold text-gray-700 mb-1">Your Feedback (Optional)</label>
+            <textarea id="review-comment" rows="3" placeholder="Tell us what you liked about it..." class="w-full border border-gray-300 rounded-lg px-4 py-3 outline-none focus:border-primary focus:ring-1 focus:ring-primary text-sm resize-none"></textarea>
+          </div>
+          <button type="submit" id="submit-review-btn" class="w-full bg-primary hover:bg-emerald-800 text-white font-bold py-3 rounded-xl shadow-md transition-all flex items-center justify-center gap-2">Submit Review</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Search Modal -->
+  <div id="search-modal" class="fixed inset-0 z-[110] hidden bg-gray-900/80 backdrop-blur-sm flex justify-center items-start pt-4 sm:pt-20 px-3 sm:px-4 opacity-0 transition-opacity duration-300">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl overflow-hidden transform scale-95 transition-transform duration-300">
+      <div class="p-3 sm:p-4 border-b border-gray-100 flex items-center gap-2.5 sm:gap-3">
+        <i data-lucide="search" class="w-5 h-5 sm:w-6 sm:h-6 text-gray-400 shrink-0"></i>
+        <input type="text" id="global-search-input" class="w-full text-base sm:text-xl font-medium outline-none bg-transparent placeholder-gray-300 text-gray-800" placeholder="Search for plants, seeds, fertilizers..." autocomplete="off" autofocus>
+        <button onclick="window.closeModal('search-modal')" class="p-2 text-gray-400 hover:text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors shrink-0">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="global-search-results" class="max-h-[68dvh] sm:max-h-[60vh] overflow-y-auto p-2 bg-gray-50 custom-scrollbar">
+        <div class="text-center text-gray-400 py-10">Start typing to search our catalogue...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Auth / Login Modal -->
+  <div id="auth-modal" class="fixed inset-0 z-[120] hidden bg-gray-900/80 backdrop-blur-sm flex justify-center items-end sm:items-center p-0 sm:px-4">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl w-full max-w-md max-h-[90dvh] overflow-y-auto transform transition-transform duration-300">
+      <div class="p-4 sm:p-6 border-b border-gray-100 flex items-center justify-between">
         <h2 class="text-xl font-outfit font-bold text-gray-900 flex items-center gap-2">Login / Sign Up</h2>
         <button onclick="window.closeModal('auth-modal')" class="p-2 text-gray-400 hover:text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
-      <div class="p-6">
+      <div class="p-4 sm:p-6 pb-safe">
         <div id="auth-step-1">
           <p class="text-sm text-gray-600 mb-4">Enter your email address to receive a secure login code (OTP).</p>
           <form onsubmit="event.preventDefault(); window.RanjitCart.sendOtp();">
             <label class="block text-sm font-bold text-gray-700 mb-1">Email Address</label>
-            <input type="email" id="auth-email" required class="w-full border border-gray-300 rounded-lg px-4 py-3 outline-none focus:border-primary focus:ring-1 focus:ring-primary text-sm mb-4" placeholder="you@example.com">
+            <input type="email" id="auth-email" required class="w-full border border-gray-300 rounded-lg px-4 py-3 outline-none focus:border-primary focus:ring-1 focus:ring-primary text-base sm:text-sm mb-4" placeholder="you@example.com">
             <button type="submit" id="auth-send-btn" class="w-full bg-primary hover:bg-emerald-800 text-white font-bold py-3 rounded-xl shadow-md transition-all">Send OTP</button>
           </form>
         </div>
@@ -514,7 +676,7 @@
           <p class="text-sm text-gray-600 mb-4">We've sent a login code to <strong id="auth-display-email"></strong>.</p>
           <form onsubmit="event.preventDefault(); window.RanjitCart.verifyOtp();">
             <label class="block text-sm font-bold text-gray-700 mb-1">Enter OTP</label>
-            <input type="text" id="auth-otp" required maxlength="8" pattern="[0-9]{6,8}" class="w-full border border-gray-300 rounded-lg px-4 py-3 outline-none focus:border-primary focus:ring-1 focus:ring-primary text-center tracking-widest text-lg font-mono mb-4" placeholder="••••••••">
+            <input type="text" inputmode="numeric" id="auth-otp" required maxlength="8" pattern="[0-9]{6,8}" class="w-full border border-gray-300 rounded-lg px-4 py-3 outline-none focus:border-primary focus:ring-1 focus:ring-primary text-center tracking-widest text-lg font-mono mb-4" placeholder="••••••••">
             <button type="submit" id="auth-verify-btn" class="w-full bg-primary hover:bg-emerald-800 text-white font-bold py-3 rounded-xl shadow-md transition-all">Verify & Login</button>
             <button type="button" onclick="window.RanjitCart.resetAuthStep()" class="w-full mt-3 text-sm text-gray-500 font-bold hover:text-primary transition-colors">Wrong email? Go back</button>
           </form>
@@ -524,8 +686,8 @@
   </div>
 
   <!-- Profile Modal -->
-  <div id="profile-modal" class="fixed inset-0 z-[120] hidden bg-gray-900/80 backdrop-blur-sm flex justify-center items-center pt-20 px-4 overflow-y-auto">
-    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden transform transition-transform duration-300 mb-10">
+  <div id="profile-modal" class="fixed inset-0 z-[120] hidden bg-gray-900/80 backdrop-blur-sm flex justify-center items-end sm:items-center p-0 sm:px-4 overflow-y-auto">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl w-full max-w-md max-h-[90dvh] overflow-y-auto transform transition-transform duration-300">
       <div class="p-6 border-b border-gray-100 flex items-center justify-between">
         <h2 class="text-xl font-outfit font-bold text-gray-900 flex items-center gap-2"><i data-lucide="user" class="w-5 h-5 text-primary"></i> My Profile</h2>
         <button onclick="window.closeModal('profile-modal')" class="p-2 text-gray-400 hover:text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors">
@@ -565,39 +727,20 @@
   </div>
 
   <script>
-    // Logic to handle active states for mobile sidebar categories
+    // Logic to handle active states for horizontal mobile category pills
     window.setActiveMobileCategory = function(clickedBtn) {
-      const sidebar = document.getElementById('mobile-vertical-sidebar');
-      if (!sidebar) return;
+      const bar = document.getElementById('mobile-vertical-sidebar');
+      if (!bar) return;
       
-      const buttons = sidebar.querySelectorAll('.mobile-cat-btn');
+      const buttons = bar.querySelectorAll('.mobile-cat-btn');
       buttons.forEach(btn => {
-        // Reset to inactive state
-        btn.classList.remove('border-primary', 'bg-white', 'text-primary', 'shadow-[2px_0_10px_rgba(0,0,0,0.02)]', 'z-10');
-        btn.classList.add('border-transparent', 'text-gray-500');
-        
-        // Reset icon container
-        const iconContainer = btn.querySelector('div');
-        iconContainer.classList.remove('bg-primary/10');
-        iconContainer.classList.add('bg-white', 'shadow-sm', 'border', 'border-gray-100');
-        
-        // Reset text
-        const textSpan = btn.querySelector('span');
-        textSpan.classList.remove('font-bold');
-        textSpan.classList.add('font-medium');
+        btn.classList.remove('border-primary', 'bg-primary', 'text-white', 'font-bold', 'shadow-sm');
+        btn.classList.add('border-gray-200', 'bg-white', 'text-gray-700', 'font-semibold');
       });
 
-      // Set active state on clicked button
-      clickedBtn.classList.remove('border-transparent', 'text-gray-500');
-      clickedBtn.classList.add('border-primary', 'bg-white', 'text-primary', 'shadow-[2px_0_10px_rgba(0,0,0,0.02)]', 'z-10');
-      
-      const iconContainer = clickedBtn.querySelector('div');
-      iconContainer.classList.remove('bg-white', 'shadow-sm', 'border', 'border-gray-100');
-      iconContainer.classList.add('bg-primary/10');
-      
-      const textSpan = clickedBtn.querySelector('span');
-      textSpan.classList.remove('font-medium');
-      textSpan.classList.add('font-bold');
+      clickedBtn.classList.remove('border-gray-200', 'bg-white', 'text-gray-700', 'font-semibold');
+      clickedBtn.classList.add('border-primary', 'bg-primary', 'text-white', 'font-bold', 'shadow-sm');
+      clickedBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
     };
   </script>
 </body>

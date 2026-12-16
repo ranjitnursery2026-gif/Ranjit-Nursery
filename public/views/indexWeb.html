@@ -149,7 +149,7 @@
       <div class="carousel-slide absolute inset-0 w-full h-full transition-opacity duration-1000 opacity-100 z-10"
         data-index="0">
         <div class="absolute inset-0 z-0">
-          <div class="w-full h-full bg-cover bg-center" style="background-image: url('public/images/panel1.png');">
+          <div class="w-full h-full bg-cover bg-center" style="background-image: url('/images/panel1.png');">
           </div>
           <div class="absolute inset-0 bg-gradient-to-r from-emerald-950/90 to-emerald-900/60 mix-blend-multiply"></div>
         </div>
@@ -1177,9 +1177,9 @@
 
         <!-- Brand -->
         <div class="lg:col-span-1">
-          <div class="flex items-center gap-0 mb-6">
+          <div class="flex items-center gap-3 mb-6">
             <img src="/logo.png" alt="Ranjit Nursery Logo"
-              class="h-12 w-auto scale-[1.2] object-contain bg-white/20 p-1 rounded-lg backdrop-blur-sm -mr-2 -ml-1">
+              class="h-12 w-auto object-contain bg-white/10 p-1.5 rounded-xl backdrop-blur-sm">
             <h2 class="text-2xl font-outfit font-bold text-white leading-none">Ranjit Nursery</h2>
           </div>
           <p class="text-sm text-gray-400 mb-6">
@@ -1252,302 +1252,6 @@
   </footer>
 </div>
 <!-- ================= END DESKTOP VIEW ================= -->
-
-<!-- ================= MOBILE APP VIEW ================= -->
-<div id="mobile-app-view" class="block md:hidden bg-gray-50 pb-20 min-h-screen">
-
-  <!-- Mobile App Header -->
-  <header
-    class="bg-white sticky top-0 z-40 border-b border-gray-100 px-4 py-2 shadow-sm flex items-center justify-between">
-    <div class="flex items-center gap-0">
-      <img src="/logo.png" alt="Ranjit Nursery Logo"
-        class="h-9 w-auto scale-[1.3] object-contain origin-center -mr-2 -ml-1">
-      <h1 class="text-lg font-outfit font-bold text-primary leading-none">Ranjit Nursery</h1>
-    </div>
-    <div class="flex items-center gap-3">
-      <button class="text-gray-600 p-1" onclick="window.openModal('search-modal')">
-        <i data-lucide="search" class="w-5 h-5"></i>
-      </button>
-      <button class="text-gray-600 p-1" onclick="window.RanjitCart.openAuthModal()">
-        <i data-lucide="user-circle" class="w-5 h-5"></i>
-      </button>
-    </div>
-  </header>
-
-
-
-  <!-- Promo Banner (Horizontal Scroll) -->
-  <div id="mobile-promo-banners"
-    class="flex overflow-x-auto snap-x snap-mandatory hide-scrollbar custom-scrollbar w-full">
-    <!-- Fallback static banners (if no CMS data) -->
-    <div
-      class="snap-center shrink-0 w-full relative aspect-[5/3] overflow-hidden bg-gradient-to-r from-emerald-800 to-primary">
-      <img src="/images/mobile_banner_sale.png" class="absolute inset-0 w-full h-full object-cover z-0">
-      <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent z-0"></div>
-      <div class="relative z-10 flex flex-col justify-end h-full p-4 pb-5">
-        <span
-          class="bg-white/20 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider backdrop-blur-md w-max text-white border border-white/30 mb-1">Sale</span>
-        <h3 class="text-xl font-bold text-white leading-tight">Up to 30% Off</h3>
-        <p class="text-emerald-50 text-xs mt-0.5 mb-2">On all indoor plants</p>
-        <a href="products.html?category=Indoor%20Plants"
-          class="inline-block bg-white text-primary px-4 py-1.5 rounded-full text-xs font-bold shadow-md w-max">Shop
-          Now</a>
-      </div>
-      <i data-lucide="leaf" class="absolute -right-4 -top-4 w-40 h-40 text-white opacity-10"></i>
-    </div>
-    <div
-      class="snap-center shrink-0 w-full relative aspect-[5/3] overflow-hidden bg-gradient-to-r from-orange-500 to-amber-500">
-      <img src="/images/mobile_banner_new.png" class="absolute inset-0 w-full h-full object-cover z-0">
-      <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent z-0"></div>
-      <div class="relative z-10 flex flex-col justify-end h-full p-4 pb-5">
-        <span
-          class="bg-white/20 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider backdrop-blur-md w-max text-white border border-white/30 mb-1">New</span>
-        <h3 class="text-xl font-bold text-white leading-tight">Organic Seeds</h3>
-        <p class="text-orange-50 text-xs mt-0.5 mb-2">Start your kitchen garden</p>
-        <a href="products.html?category=Seeds"
-          class="inline-block bg-white text-orange-600 px-4 py-1.5 rounded-full text-xs font-bold shadow-md w-max">Explore</a>
-      </div>
-      <i data-lucide="sprout" class="absolute -right-4 -top-4 w-32 h-32 text-white opacity-15"></i>
-    </div>
-  </div>
-
-  <!-- Trust Strip -->
-  <div id="dynamic-trust-strip"
-    class="flex items-center justify-between px-3 py-2.5 bg-emerald-50 border-b border-emerald-100">
-    <div class="flex items-center gap-1.5">
-      <div class="bg-emerald-200/50 p-1 rounded-full"><i data-lucide="shield-check"
-          class="w-3.5 h-3.5 text-emerald-700"></i></div>
-      <span class="text-[9px] font-bold text-emerald-900 uppercase tracking-tight leading-none">100%<br>Safe</span>
-    </div>
-    <div class="flex items-center gap-1.5">
-      <div class="bg-emerald-200/50 p-1 rounded-full"><i data-lucide="leaf" class="w-3.5 h-3.5 text-emerald-700"></i>
-      </div>
-      <span class="text-[9px] font-bold text-emerald-900 uppercase tracking-tight leading-none">Fresh<br>Plants</span>
-    </div>
-    <div class="flex items-center gap-1.5">
-      <div class="bg-emerald-200/50 p-1 rounded-full"><i data-lucide="credit-card"
-          class="w-3.5 h-3.5 text-emerald-700"></i></div>
-      <span class="text-[9px] font-bold text-emerald-900 uppercase tracking-tight leading-none">Secure<br>Pay</span>
-    </div>
-  </div>
-
-  <!-- Coupons Strip -->
-  <div id="dynamic-coupons" class="px-0 py-3 bg-gray-50/50 border-b border-gray-100">
-    <div class="flex overflow-x-auto gap-3 snap-x snap-mandatory px-4 custom-scrollbar hide-scrollbar">
-      <div
-        class="snap-start shrink-0 flex items-center bg-white border border-dashed border-emerald-300 rounded-lg p-2 min-w-[200px] shadow-[0_2px_10px_rgba(0,0,0,0.03)] relative overflow-hidden">
-        <div
-          class="absolute -left-2 top-1/2 -translate-y-1/2 w-4 h-4 bg-gray-50 rounded-full border-r border-emerald-200">
-        </div>
-        <div
-          class="absolute -right-2 top-1/2 -translate-y-1/2 w-4 h-4 bg-gray-50 rounded-full border-l border-emerald-200">
-        </div>
-        <div class="pl-3 pr-3 flex-1 border-r border-dashed border-emerald-100">
-          <span class="block text-[11px] text-emerald-600 font-extrabold uppercase">10% OFF</span>
-          <span class="block text-[9px] text-gray-500 font-medium">All Orders</span>
-        </div>
-        <div class="pl-2 pr-1">
-          <span
-            class="text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded border border-emerald-100">WELCOME10</span>
-        </div>
-      </div>
-      <div
-        class="snap-start shrink-0 flex items-center bg-white border border-dashed border-blue-300 rounded-lg p-2 min-w-[200px] shadow-[0_2px_10px_rgba(0,0,0,0.03)] relative overflow-hidden">
-        <div class="absolute -left-2 top-1/2 -translate-y-1/2 w-4 h-4 bg-gray-50 rounded-full border-r border-blue-200">
-        </div>
-        <div
-          class="absolute -right-2 top-1/2 -translate-y-1/2 w-4 h-4 bg-gray-50 rounded-full border-l border-blue-200">
-        </div>
-        <div class="pl-3 pr-3 flex-1 border-r border-dashed border-blue-100">
-          <span class="block text-[11px] text-blue-600 font-extrabold uppercase">Free Ship</span>
-          <span class="block text-[9px] text-gray-500 font-medium">Above ₹1500</span>
-        </div>
-        <div class="pl-2 pr-1">
-          <span
-            class="text-[10px] font-mono font-bold bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded border border-blue-100">FREESHIP</span>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Image-Based Categories (Horizontal Scroll) -->
-  <div id="dynamic-image-categories" class="px-0 py-4 bg-white">
-    <div class="flex overflow-x-auto snap-x snap-mandatory gap-4 px-4 custom-scrollbar hide-scrollbar pb-1">
-      <a href="products.html?category=Indoor%20Plants"
-        class="snap-start shrink-0 flex flex-col items-center gap-1.5 w-[60px]">
-        <div class="w-[60px] h-[60px] rounded-full overflow-hidden border border-gray-200 p-[2px] bg-white shadow-sm">
-          <img src="/images/indoor_cat.png" class="w-full h-full rounded-full object-cover" alt="Indoor">
-        </div>
-        <span class="text-[9px] font-bold text-gray-800 text-center leading-tight">Indoor</span>
-      </a>
-      <a href="products.html?category=Outdoor%20Plants"
-        class="snap-start shrink-0 flex flex-col items-center gap-1.5 w-[60px]">
-        <div class="w-[60px] h-[60px] rounded-full overflow-hidden border border-gray-200 p-[2px] bg-white shadow-sm">
-          <img src="/images/outdoor_cat.png" class="w-full h-full rounded-full object-cover" alt="Outdoor">
-        </div>
-        <span class="text-[9px] font-bold text-gray-800 text-center leading-tight">Outdoor</span>
-      </a>
-      <a href="products.html?category=Seeds" class="snap-start shrink-0 flex flex-col items-center gap-1.5 w-[60px]">
-        <div class="w-[60px] h-[60px] rounded-full overflow-hidden border border-gray-200 p-[2px] bg-white shadow-sm">
-          <img src="/images/seeds_cat.png" class="w-full h-full rounded-full object-cover" alt="Seeds">
-        </div>
-        <span class="text-[9px] font-bold text-gray-800 text-center leading-tight">Seeds</span>
-      </a>
-      <a href="products.html?category=Pots" class="snap-start shrink-0 flex flex-col items-center gap-1.5 w-[60px]">
-        <div class="w-[60px] h-[60px] rounded-full overflow-hidden border border-gray-200 p-[2px] bg-white shadow-sm">
-          <img src="/images/pots_cat.png" class="w-full h-full rounded-full object-cover" alt="Pots">
-        </div>
-        <span class="text-[9px] font-bold text-gray-800 text-center leading-tight">Pots</span>
-      </a>
-      <a href="products.html?category=Flowers" class="snap-start shrink-0 flex flex-col items-center gap-1.5 w-[60px]">
-        <div class="w-[60px] h-[60px] rounded-full overflow-hidden border border-gray-200 p-[2px] bg-white shadow-sm">
-          <img src="/images/indoor_cat.png" class="w-full h-full rounded-full object-cover" alt="Flowers">
-        </div>
-        <span class="text-[9px] font-bold text-gray-800 text-center leading-tight">Flowers</span>
-      </a>
-      <a href="products.html?category=Tools" class="snap-start shrink-0 flex flex-col items-center gap-1.5 w-[60px]">
-        <div class="w-[60px] h-[60px] rounded-full overflow-hidden border border-gray-200 p-[2px] bg-white shadow-sm">
-          <img src="/images/tools_cat.png" class="w-full h-full rounded-full object-cover" alt="Tools">
-        </div>
-        <span class="text-[9px] font-bold text-gray-800 text-center leading-tight">Tools</span>
-      </a>
-    </div>
-  </div>
-
-  <!-- Deal of the Day (Flash Sale) -->
-  <div id="dynamic-deal-of-day"
-    class="mt-2 bg-gradient-to-br from-blue-950 to-indigo-950 py-4 pb-5 overflow-hidden relative">
-    <div class="absolute -right-10 -top-10 w-40 h-40 bg-blue-500 rounded-full blur-[80px] opacity-30"></div>
-    <div class="px-4 flex justify-between items-center mb-4 relative z-10">
-      <div class="flex flex-col">
-        <h3 class="font-bold text-white text-lg flex items-center gap-1.5 leading-none mb-1"><i data-lucide="zap"
-            class="w-5 h-5 text-yellow-400 fill-yellow-400"></i> Deal of the Day</h3>
-        <span class="text-[10px] text-blue-200 font-medium">Ends in <span
-            class="font-mono font-bold bg-black/40 px-1.5 py-0.5 rounded ml-1 text-white shadow-inner">04:32:10</span></span>
-      </div>
-      <a href="products.html"
-        class="bg-white/10 hover:bg-white/20 border border-white/20 backdrop-blur-md text-white text-[10px] font-bold px-3 py-1.5 rounded-full transition-colors shadow-sm">View
-        All</a>
-    </div>
-    <div
-      class="flex overflow-x-auto snap-x snap-mandatory px-4 gap-3 custom-scrollbar hide-scrollbar relative z-10 pb-2">
-      <a href="products.html?category=Indoor"
-        class="snap-start shrink-0 w-32 bg-white rounded-xl overflow-hidden shadow-xl flex flex-col relative">
-        <span
-          class="absolute top-0 left-0 bg-red-500 text-white text-[9px] font-bold px-2 py-0.5 rounded-br-lg z-10 shadow-sm">45%
-          OFF</span>
-        <img src="/images/indoor_cat.png" class="w-full h-28 object-cover">
-        <div class="p-2.5 flex flex-col">
-          <h4 class="text-[11px] font-bold text-gray-800 line-clamp-1 mb-1 leading-tight">Snake Plant</h4>
-          <div class="flex items-center gap-1.5">
-            <span class="text-sm font-outfit font-extrabold text-primary">₹149</span>
-            <span class="text-[9px] font-medium text-gray-400 line-through">₹299</span>
-          </div>
-        </div>
-      </a>
-      <a href="products.html?category=Pots"
-        class="snap-start shrink-0 w-32 bg-white rounded-xl overflow-hidden shadow-xl flex flex-col relative">
-        <span
-          class="absolute top-0 left-0 bg-red-500 text-white text-[9px] font-bold px-2 py-0.5 rounded-br-lg z-10 shadow-sm">30%
-          OFF</span>
-        <img src="/images/pots_cat.png" class="w-full h-28 object-cover">
-        <div class="p-2.5 flex flex-col">
-          <h4 class="text-[11px] font-bold text-gray-800 line-clamp-1 mb-1 leading-tight">Ceramic Pot</h4>
-          <div class="flex items-center gap-1.5">
-            <span class="text-sm font-outfit font-extrabold text-primary">₹299</span>
-            <span class="text-[9px] font-medium text-gray-400 line-through">₹499</span>
-          </div>
-        </div>
-      </a>
-      <a href="products.html?category=Seeds"
-        class="snap-start shrink-0 w-32 bg-white rounded-xl overflow-hidden shadow-xl flex flex-col relative">
-        <span
-          class="absolute top-0 left-0 bg-red-500 text-white text-[9px] font-bold px-2 py-0.5 rounded-br-lg z-10 shadow-sm">50%
-          OFF</span>
-        <img src="/images/seeds_cat.png" class="w-full h-28 object-cover">
-        <div class="p-2.5 flex flex-col">
-          <h4 class="text-[11px] font-bold text-gray-800 line-clamp-1 mb-1 leading-tight">Tomato Seeds</h4>
-          <div class="flex items-center gap-1.5">
-            <span class="text-sm font-outfit font-extrabold text-primary">₹49</span>
-            <span class="text-[9px] font-medium text-gray-400 line-through">₹99</span>
-          </div>
-        </div>
-      </a>
-    </div>
-  </div>
-
-  <!-- Featured Products Mobile -->
-  <div class="pt-5 pb-6 bg-gray-50 mt-2">
-    <div class="px-4 flex justify-between items-center mb-4">
-      <h3 class="font-outfit font-bold text-gray-900 text-lg">Best Sellers</h3>
-      <a href="products.html"
-        class="text-primary text-xs font-bold bg-emerald-50 px-3 py-1 rounded-full border border-emerald-100 shadow-sm">View
-        All</a>
-    </div>
-    <!-- Notice the style tag forcing the layout to horizontal swipeable carousel -->
-    <style>
-      #mobile-products-grid {
-        display: flex !important;
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        gap: 12px;
-        padding: 0 16px 16px 16px;
-        scroll-snap-type: x mandatory;
-      }
-
-      #mobile-products-grid>div {
-        width: 140px;
-        flex: 0 0 auto;
-        scroll-snap-align: start;
-      }
-    </style>
-    <div id="mobile-products-grid" class="products-grid-container custom-scrollbar hide-scrollbar">
-      <!-- Products injected by cart.js -->
-    </div>
-  </div>
-
-  <!-- Contact Info Mobile -->
-  <div class="px-4 py-8 text-center border-t border-gray-200 mt-4">
-    <img src="/logo.png" alt="Ranjit Nursery Logo" class="h-[70px] w-auto scale-[1.2] object-contain mx-auto mb-0">
-    <h4 class="font-bold text-gray-900">Ranjit Nursery</h4>
-    <p class="text-xs text-gray-500 mt-1">Bisra Chowk, Rourkela - 769001</p>
-    <p class="text-[10px] text-gray-400 mt-4">&copy; 2026 Ranjit Nursery.</p>
-  </div>
-
-</div>
-<!-- ================= END MOBILE APP VIEW ================= -->
-
-<!-- ================= BOTTOM NAVIGATION BAR (MOBILE) ================= -->
-<nav
-  class="md:hidden fixed bottom-0 w-full bg-white border-t border-gray-200 z-50 px-2 py-2 flex justify-between items-center pb-safe">
-  <a href="#home" class="flex flex-col items-center justify-center w-1/4 text-primary">
-    <i data-lucide="home" class="w-6 h-6"></i>
-    <span class="text-[10px] font-medium mt-1">Home</span>
-  </a>
-  <a href="products.html"
-    class="flex flex-col items-center justify-center w-1/4 text-gray-500 hover:text-primary transition-colors">
-    <i data-lucide="layout-grid" class="w-6 h-6"></i>
-    <span class="text-[10px] font-medium mt-1">Shop</span>
-  </a>
-  <a href="#"
-    class="cart-icon-btn flex flex-col items-center justify-center w-1/4 text-gray-500 hover:text-primary transition-colors relative">
-    <div class="relative">
-      <i data-lucide="shopping-cart" class="w-6 h-6"></i>
-      <span
-        class="cart-badge hidden absolute -top-1 -right-2 bg-accent text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center shadow-md">0</span>
-    </div>
-    <span class="text-[10px] font-medium mt-1">Cart</span>
-  </a>
-  <a href="#" onclick="window.RanjitCart.openTrackModal()"
-    class="flex flex-col items-center justify-center w-1/4 text-gray-500 hover:text-primary transition-colors">
-    <i data-lucide="truck" class="w-6 h-6"></i>
-    <span class="text-[10px] font-medium mt-1">Track</span>
-  </a>
-</nav>
-<!-- ================= END BOTTOM NAVIGATION BAR ================= -->
-</footer>
-
-<script type="module" src="/main.js"></script>
 
 <!-- Cart Drawer (slides from right) -->
 <div id="cart-overlay"
@@ -1673,8 +1377,8 @@
           <select id="checkout-shipping" required
             class="w-full px-3 py-2 text-sm rounded-lg border border-gray-200 focus:ring-2 focus:ring-primary focus:border-primary transition-colors outline-none bg-white">
             <option value="" disabled selected>--Select Shipping Method--</option>
-            <option value="Standard (3-5 days)">Standard Delivery (3-5 days)</option>
-            <option value="Express (1-2 days)">Express Delivery (1-2 days)</option>
+            <option value="Standard (3-5 days)">Standard Delivery (3-5 days) - ₹49</option>
+            <option value="Express (1-2 days)">Express Delivery (1-2 days) - ₹79</option>
             <option value="Store Pickup">Store Pickup — Bisra Chowk, Rourkela</option>
           </select>
           

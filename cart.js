@@ -3,6 +3,7 @@
 // ═══════════════════════════════════════════════════════════════
 
 import { supabase } from './supabase.js';
+import { fallbackProducts, fallbackPincodesData } from './fallbackData.js';
 
 // ─── Product Catalog ─────────────────────────────────────────
 export let PRODUCTS = [];
@@ -20,12 +21,30 @@ export let inquiryWhatsapp = '917735227575';
 export let servicesWhatsapp = '916371900967';
 export let checkoutFeatures = {};
 
-const VALID_COUPONS = {
+export let VALID_COUPONS = {
   'WELCOME10': { type: 'percent', value: 10, minSpend: 0, desc: '10% OFF on all orders' },
   'SAVE10': { type: 'percent', value: 10, minSpend: 700, desc: '10% OFF on orders above ₹700' },
   'MEGA16': { type: 'percent', value: 16, minSpend: 1000, desc: '16% OFF on orders above ₹1000' },
   'FREESHIP': { type: 'shipping', value: 0, minSpend: 1500, desc: 'Free Delivery on orders above ₹1500' }
 };
+
+export function setDynamicCoupons(couponsArray) {
+  if (!Array.isArray(couponsArray)) return;
+  const newCoupons = {};
+  couponsArray.forEach(c => {
+    if (c.code) {
+      newCoupons[c.code] = {
+        type: c.type || 'percent',
+        value: parseFloat(c.value) || 0,
+        minSpend: parseFloat(c.minSpend) || 0,
+        desc: c.desc || ''
+      };
+    }
+  });
+  if (Object.keys(newCoupons).length > 0) {
+    VALID_COUPONS = newCoupons;
+  }
+}
 
 export function setPromoCode(code) {
   const inputEl = document.getElementById('promo-code-input');
@@ -176,8 +195,8 @@ function showToast(message) {
 
   const toast = document.createElement('div');
   toast.id = 'cart-toast';
-  toast.className = 'fixed bottom-6 right-6 z-[200] bg-emerald-800 text-white px-6 py-3 rounded-2xl shadow-2xl flex items-center gap-3 transform translate-y-4 opacity-0 transition-all duration-300';
-  toast.innerHTML = `<i data-lucide="check-circle" class="w-5 h-5 text-green-300"></i><span class="font-medium text-sm">${message}</span>`;
+  toast.className = 'fixed bottom-20 md:bottom-6 left-4 right-4 md:left-auto md:right-6 z-[200] pointer-events-none bg-emerald-800 text-white px-5 py-3 rounded-2xl shadow-2xl flex items-center justify-center md:justify-start gap-3 transform translate-y-4 opacity-0 transition-all duration-300';
+  toast.innerHTML = `<i data-lucide="check-circle" class="w-5 h-5 text-green-300 shrink-0"></i><span class="font-medium text-sm truncate">${message}</span>`;
   document.body.appendChild(toast);
   if (typeof lucide !== 'undefined') lucide.createIcons();
   requestAnimationFrame(() => {
@@ -191,10 +210,15 @@ function showToast(message) {
 
 // ─── Render Product Cards ────────────────────────────────────
 let currentCategoryFilter = null;
+let currentSearchFilter = null;
+let currentSortMode = 'featured';
 let isViewAll = false;
 
 export function filterProducts(categoryName) {
   currentCategoryFilter = categoryName;
+  currentSearchFilter = null;
+  const searchInput = document.getElementById('products-inline-search');
+  if (searchInput) searchInput.value = '';
   isViewAll = false; // Reset view all state when filtering
   renderProducts();
   
@@ -202,8 +226,22 @@ export function filterProducts(categoryName) {
   document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' });
 }
 
+export function searchProductsInline(query) {
+  const q = (query || '').trim();
+  currentSearchFilter = q || null;
+  renderProducts();
+}
+
+export function sortProducts(mode) {
+  currentSortMode = mode || 'featured';
+  renderProducts();
+}
+
 export function clearFilter() {
   currentCategoryFilter = null;
+  currentSearchFilter = null;
+  const searchInput = document.getElementById('products-inline-search');
+  if (searchInput) searchInput.value = '';
   const isProductsPage = window.location.pathname.includes('products');
   if (isProductsPage) {
     isViewAll = true;
@@ -217,6 +255,7 @@ export function clearFilter() {
 export function showAllProducts() {
   isViewAll = true;
   currentCategoryFilter = null;
+  currentSearchFilter = null;
   renderProducts();
 }
 
@@ -225,7 +264,7 @@ export function generateProductHTML(p) {
         ? (typeof p.categories === 'string' ? p.categories.replace(/[\[\]"]/g,'').split(',')[0] : p.categories[0]) 
         : (p.category || 'Plant');
     
-    const isOutOfStock = p.stock !== undefined && p.stock !== null && p.stock <= 0;
+    const isOutOfStock = (p.stock !== undefined && p.stock !== null && p.stock <= 0) || p.availability_status === 'Out of Stock' || p.is_available === false;
     const badgeHTML = isOutOfStock 
         ? `<div class="absolute top-2 right-2 bg-red-500/90 text-white text-[9px] md:text-xs font-bold px-2 py-0.5 rounded-full shadow-lg backdrop-blur-sm z-10 animate-pulse">Out of Stock</div>`
         : (p.badge ? `<div class="absolute top-2 right-2 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[9px] md:text-xs font-bold px-2 py-0.5 rounded-full shadow-lg backdrop-blur-sm z-10">${p.badge}</div>` : '');
@@ -234,43 +273,59 @@ export function generateProductHTML(p) {
     const isCarpetGrass = p.name.toLowerCase().includes('carpet grass');
     
     if (isCarpetGrass) {
-        priceHTML = `<div class="flex flex-col"><span class="text-xs md:text-lg font-outfit font-extrabold text-emerald-600 drop-shadow-sm">₹3 to ₹15</span><span class="text-[9px] md:text-xs font-bold text-gray-500 uppercase tracking-wide">per square feet !!</span></div>`;
+        priceHTML = `<div class="flex flex-col"><span class="text-sm md:text-lg font-outfit font-extrabold text-emerald-600 drop-shadow-sm">₹3 to ₹15</span><span class="text-[9px] md:text-xs font-bold text-gray-500 uppercase tracking-wide">per sq. ft.</span></div>`;
     } else if (p.discount_price && p.discount_price < p.price) {
         const percentOff = Math.round(((p.price - p.discount_price) / p.price) * 100);
         priceHTML = `
-            <div class="flex items-center gap-1 md:gap-1.5 flex-wrap">
-                <span class="text-xs md:text-lg font-outfit font-extrabold text-emerald-600 drop-shadow-sm">₹${p.discount_price}</span>
-                <span class="text-[9px] md:text-xs text-gray-400 line-through font-medium">₹${p.price}</span>
-                <span class="text-[8px] md:text-[10px] font-bold text-red-500 bg-red-50 px-1 py-0.5 rounded-sm">${percentOff}% OFF</span>
+            <div class="flex items-baseline gap-1 md:gap-1.5 flex-wrap">
+                <span class="text-sm md:text-lg font-outfit font-extrabold text-emerald-600 drop-shadow-sm">₹${p.discount_price}</span>
+                <span class="text-[10px] md:text-xs text-gray-400 line-through font-medium">₹${p.price}</span>
+                <span class="text-[9px] md:text-[10px] font-bold text-red-500 bg-red-50 px-1 py-0.5 rounded-sm">${percentOff}% OFF</span>
+            </div>`;
+    } else if (p.mrp && p.mrp > p.price) {
+        const percentOff = Math.round(((p.mrp - p.price) / p.mrp) * 100);
+        priceHTML = `
+            <div class="flex items-baseline gap-1 md:gap-1.5 flex-wrap">
+                <span class="text-sm md:text-lg font-outfit font-extrabold text-emerald-600 drop-shadow-sm">₹${p.price}</span>
+                <span class="text-[10px] md:text-xs text-gray-400 line-through font-medium">₹${p.mrp}</span>
+                <span class="text-[9px] md:text-[10px] font-bold text-red-500 bg-red-50 px-1 py-0.5 rounded-sm">${percentOff}% OFF</span>
             </div>`;
     } else {
-        priceHTML = `<span class="text-xs md:text-lg font-outfit font-extrabold text-emerald-600 drop-shadow-sm">₹${p.price}</span>`;
+        priceHTML = `<span class="text-sm md:text-lg font-outfit font-extrabold text-emerald-600 drop-shadow-sm">₹${p.price}</span>`;
     }
 
+    const quickAddBtn = isCarpetGrass
+        ? `<a href="tel:+917978809687" onclick="event.stopPropagation()" class="shrink-0 bg-emerald-50 hover:bg-primary text-primary hover:text-white border border-emerald-200 text-[11px] md:text-xs font-bold px-2.5 py-1.5 rounded-lg transition-colors active:scale-95">Call</a>`
+        : isOutOfStock
+            ? `<span class="shrink-0 text-[10px] font-bold text-gray-400">Sold Out</span>`
+            : `<button type="button" onclick="event.stopPropagation(); window.RanjitCart.addToCart(${p.id})" class="shrink-0 bg-emerald-50 hover:bg-primary text-primary hover:text-white border border-emerald-200 text-[11px] md:text-xs font-bold px-2.5 py-1.5 rounded-lg transition-colors flex items-center gap-1 active:scale-95 cursor-pointer"><i data-lucide="plus" class="w-3 h-3"></i> Add</button>`;
+
     return `
-    <div class="product-card group relative bg-white rounded-xl md:rounded-2xl border border-gray-100 hover:border-emerald-200 shadow-sm hover:shadow-xl transition-all duration-500 flex flex-col h-[230px] md:h-[340px] overflow-hidden cursor-pointer animate-on-scroll opacity-0 translate-y-8" onclick="window.RanjitCart.openProductModal(${p.id})">
-        <div class="relative h-[120px] md:h-[200px] w-full bg-gray-50 overflow-hidden">
-        <img src="${p.image}" alt="${p.name}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" loading="lazy" />
+    <div class="product-card group relative bg-white rounded-2xl border border-gray-100 hover:border-emerald-200 shadow-sm hover:shadow-xl transition-all duration-500 flex flex-col min-h-[255px] md:h-[360px] overflow-hidden cursor-pointer animate-on-scroll opacity-0 translate-y-8" onclick="window.RanjitCart.openProductModal(${p.id})">
+        <div class="relative h-[130px] md:h-[200px] w-full bg-gray-50 overflow-hidden shrink-0">
+        <img src="${p.image}" alt="${p.name}" onerror="this.onerror=null;this.src='/images/indoor_cat.png'" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" loading="lazy" />
         ${badgeHTML}
-        <div class="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center z-20">
-            <span class="bg-white/90 text-gray-900 text-[10px] md:text-xs font-bold px-3 py-1.5 rounded-full backdrop-blur-sm shadow-sm flex items-center gap-1.5 transform translate-y-4 group-hover:translate-y-0 transition-all"><i data-lucide="eye" class="w-3 h-3 md:w-4 md:h-4 inline"></i> Quick View</span>
+        <div class="hidden md:flex absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity items-center justify-center z-20">
+            <span class="bg-white/90 text-gray-900 text-xs font-bold px-3 py-1.5 rounded-full backdrop-blur-sm shadow-sm flex items-center gap-1.5 transform translate-y-4 group-hover:translate-y-0 transition-all"><i data-lucide="eye" class="w-4 h-4 inline"></i> Quick View</span>
         </div>
-        <div class="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent pointer-events-none"></div>
+        <div class="absolute inset-0 bg-gradient-to-t from-black/35 to-transparent pointer-events-none"></div>
         </div>
-        <div class="p-2.5 md:p-5 flex flex-col flex-grow">
-        <div>
-            <div class="flex items-start justify-between mb-0.5 md:mb-1 gap-1 md:gap-2">
-            <span class="text-[8px] md:text-xs font-bold uppercase tracking-wider text-primary/70 mt-1 truncate">${displayCategory}</span>
+        <div class="p-3 md:p-4 flex flex-col flex-grow justify-between gap-2">
+          <div>
+            <div class="flex items-center justify-between gap-1 mb-1">
+              <span class="text-[9px] md:text-[11px] font-bold uppercase tracking-wider text-primary/75 truncate">${displayCategory}</span>
+              <div class="flex items-center gap-0.5 shrink-0">
+                <i data-lucide="star" class="w-3 h-3 text-amber-500 ${p.avgRating > 0 ? 'fill-amber-500' : ''}"></i>
+                <span class="text-[10px] md:text-xs font-bold text-gray-700">${p.avgRating > 0 ? p.avgRating.toFixed(1) : 'New'}</span>
+              </div>
+            </div>
+            <h3 class="text-xs md:text-base font-outfit font-bold text-gray-900 leading-snug line-clamp-2">${p.name}</h3>
+            <p class="hidden md:block text-gray-500 text-xs mt-1 line-clamp-1">${p.description || ''}</p>
+          </div>
+          <div class="flex items-center justify-between gap-1.5 pt-2 border-t border-gray-100 mt-auto">
             ${priceHTML}
-            </div>
-            <h3 class="text-[11px] md:text-base font-outfit font-bold text-gray-900 mb-0.5 md:mb-1 leading-tight md:leading-snug line-clamp-2">${p.name}</h3>
-            <div class="flex items-center gap-1 mb-1 md:mb-1.5">
-            <i data-lucide="star" class="w-2.5 h-2.5 md:w-3 md:h-3 text-amber-500 ${p.avgRating > 0 ? 'fill-amber-500' : ''}"></i>
-            <span class="text-[9px] md:text-xs font-bold text-gray-700">${p.avgRating > 0 ? p.avgRating.toFixed(1) : 'New'}</span>
-            ${p.reviewCount > 0 ? `<span class="text-[8px] md:text-[10px] text-gray-400 ml-0.5">(${p.reviewCount})</span>` : ''}
-            </div>
-            <p class="text-gray-500 text-[9px] md:text-xs mb-1.5 md:mb-2 line-clamp-1">${p.description || ''}</p>
-        </div>
+            ${quickAddBtn}
+          </div>
         </div>
     </div>`;
 }
@@ -281,13 +336,13 @@ export function openProductModal(productId) {
 
     if (!document.getElementById('product-quickview-modal')) {
         const modalHtml = `
-        <div id="product-quickview-modal" class="fixed inset-0 z-[150] hidden flex items-center justify-center p-4">
+        <div id="product-quickview-modal" class="fixed inset-0 z-[150] hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
             <div id="product-quickview-overlay" class="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity opacity-0 cursor-pointer" onclick="window.RanjitCart.closeProductModal()"></div>
-            <div id="product-quickview-content" class="bg-white rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl relative z-10 transform scale-95 opacity-0 transition-all duration-300">
-                <button onclick="window.RanjitCart.closeProductModal()" class="absolute top-3 right-3 bg-white/50 hover:bg-white backdrop-blur-md rounded-full p-1.5 text-gray-600 transition-colors z-20">
+            <div id="product-quickview-content" class="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-sm max-h-[90dvh] overflow-y-auto shadow-2xl relative z-10 transform scale-95 opacity-0 transition-all duration-300">
+                <button onclick="window.RanjitCart.closeProductModal()" class="absolute top-3 right-3 bg-white/80 hover:bg-white backdrop-blur-md rounded-full p-2 text-gray-600 transition-colors z-20 shadow-sm">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
-                <div class="relative h-64 w-full bg-gray-50">
+                <div class="relative h-56 sm:h-64 w-full bg-gray-50">
                     <span id="pm-badge" class="absolute top-3 left-3 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow-lg z-20 hidden"></span>
                     <img id="pm-image" src="" class="w-full h-full object-cover">
                 </div>
@@ -355,6 +410,13 @@ export function openProductModal(productId) {
         priceHTML = `
             <span class="text-3xl font-black text-emerald-600">₹${product.discount_price}</span>
             <span class="text-base text-gray-400 line-through font-medium mb-1">₹${product.price}</span>
+            <span class="text-xs font-bold text-red-500 bg-red-50 px-2 py-1 rounded-md mb-1">${percentOff}% OFF</span>
+        `;
+    } else if (product.mrp && product.mrp > product.price) {
+        const percentOff = Math.round(((product.mrp - product.price) / product.mrp) * 100);
+        priceHTML = `
+            <span class="text-3xl font-black text-emerald-600">₹${product.price}</span>
+            <span class="text-base text-gray-400 line-through font-medium mb-1">₹${product.mrp}</span>
             <span class="text-xs font-bold text-red-500 bg-red-50 px-2 py-1 rounded-md mb-1">${percentOff}% OFF</span>
         `;
     } else {
@@ -498,10 +560,10 @@ export function renderProducts() {
   if (grids.length === 0) return;
 
   // Filter & Slice products
-  let displayProducts = PRODUCTS;
+  let displayProducts = [...PRODUCTS];
   if (currentCategoryFilter) {
     const filterLower = currentCategoryFilter.toLowerCase();
-    displayProducts = PRODUCTS.filter(p => {
+    displayProducts = displayProducts.filter(p => {
       if (!p.categories) return false;
       let cats = p.categories;
       if (typeof cats === 'string') {
@@ -512,14 +574,36 @@ export function renderProducts() {
       }
       return false;
     });
-  } else if (!isViewAll) {
-    displayProducts = PRODUCTS.slice(0, 8); // Show only top 8 on default landing view
+  }
+  if (currentSearchFilter) {
+    const q = currentSearchFilter.toLowerCase();
+    displayProducts = displayProducts.filter(p => {
+      const nameMatch = p.name && p.name.toLowerCase().includes(q);
+      const descMatch = p.description && p.description.toLowerCase().includes(q);
+      let cats = p.categories;
+      if (typeof cats === 'string') {
+        try { cats = JSON.parse(cats); } catch(e) { cats = []; }
+      }
+      const catMatch = Array.isArray(cats) && cats.some(c => c.toLowerCase().includes(q));
+      return nameMatch || descMatch || catMatch;
+    });
+  }
+  if (!currentCategoryFilter && !currentSearchFilter && !isViewAll) {
+    displayProducts = displayProducts.slice(0, 8); // Show only top 8 on default landing view
+  }
+
+  if (currentSortMode === 'price-asc') {
+    displayProducts.sort((a, b) => (parseFloat(a.discount_price || a.price) || 0) - (parseFloat(b.discount_price || b.price) || 0));
+  } else if (currentSortMode === 'price-desc') {
+    displayProducts.sort((a, b) => (parseFloat(b.discount_price || b.price) || 0) - (parseFloat(a.discount_price || a.price) || 0));
+  } else if (currentSortMode === 'name-asc') {
+    displayProducts.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
   }
 
   // Update View All Button Visibility
   const viewAllContainer = document.getElementById('view-all-container');
   if (viewAllContainer) {
-    if (!currentCategoryFilter && !isViewAll && PRODUCTS.length > 8) {
+    if (!currentCategoryFilter && !currentSearchFilter && !isViewAll && PRODUCTS.length > 8) {
       viewAllContainer.classList.remove('hidden');
     } else {
       viewAllContainer.classList.add('hidden');
@@ -527,10 +611,14 @@ export function renderProducts() {
   }
 
   // Update Filter UI
-  if (currentCategoryFilter) {
+  const activeParts = [];
+  if (currentCategoryFilter) activeParts.push(currentCategoryFilter);
+  if (currentSearchFilter) activeParts.push(`"${currentSearchFilter}"`);
+  const activeFilterText = activeParts.join(' • ');
+  if (activeFilterText) {
     filterStatus?.classList.remove('hidden');
     filterStatus?.classList.add('flex');
-    if (filterBadge) filterBadge.textContent = currentCategoryFilter;
+    if (filterBadge) filterBadge.textContent = activeFilterText;
   } else {
     filterStatus?.classList.add('hidden');
     filterStatus?.classList.remove('flex');
@@ -548,7 +636,7 @@ export function renderProducts() {
       let gridProducts = displayProducts;
       if (grid.dataset.category) {
         const catFilter = grid.dataset.category.toLowerCase();
-        gridProducts = PRODUCTS.filter(p => {
+        const filtered = PRODUCTS.filter(p => {
           let cats = p.categories;
           if (typeof cats === 'string') {
             try { cats = JSON.parse(cats); } catch(e) { cats = []; }
@@ -558,6 +646,7 @@ export function renderProducts() {
           }
           return false;
         });
+        if (filtered.length > 0) gridProducts = filtered;
       }
       grid.innerHTML = gridProducts.map(generateProductHTML).join('');
     });
@@ -565,7 +654,7 @@ export function renderProducts() {
     // Re-init Lucide icons for the new DOM elements
     if (typeof lucide !== 'undefined') lucide.createIcons();
 
-    // Observe new elements for scroll animation
+    // Observe new elements for scroll animation (immediately reveal horizontal carousel cards)
     const observer = new IntersectionObserver((entries, obs) => {
       entries.forEach(entry => {
         if (entry.isIntersecting) {
@@ -574,10 +663,18 @@ export function renderProducts() {
           obs.unobserve(entry.target);
         }
       });
-    }, { threshold: 0.1 });
+    }, { rootMargin: '50px', threshold: 0.05 });
 
     grids.forEach(grid => {
-      grid.querySelectorAll('.animate-on-scroll').forEach(el => observer.observe(el));
+      const isHorizontalCarousel = grid.id === 'mobile-products-grid';
+      grid.querySelectorAll('.animate-on-scroll').forEach(el => {
+        if (isHorizontalCarousel) {
+          el.classList.remove('opacity-0', 'translate-y-8');
+          el.classList.add('opacity-100', 'translate-y-0');
+        } else {
+          observer.observe(el);
+        }
+      });
     });
   }
 }
@@ -675,8 +772,10 @@ export function openCartDrawer() {
   if (!drawer) return;
   renderCartDrawerItems();
   drawer.classList.remove('translate-x-full');
-  overlay.classList.remove('hidden');
-  setTimeout(() => overlay.classList.remove('opacity-0'), 10);
+  if (overlay) {
+    overlay.classList.remove('hidden');
+    setTimeout(() => overlay.classList.remove('opacity-0'), 10);
+  }
   document.body.style.overflow = 'hidden';
 }
 
@@ -685,8 +784,10 @@ export function closeCartDrawer() {
   const overlay = document.getElementById('cart-overlay');
   if (!drawer) return;
   drawer.classList.add('translate-x-full');
-  overlay.classList.add('opacity-0');
-  setTimeout(() => overlay.classList.add('hidden'), 300);
+  if (overlay) {
+    overlay.classList.add('opacity-0');
+    setTimeout(() => overlay.classList.add('hidden'), 300);
+  }
   document.body.style.overflow = '';
 }
 
@@ -698,8 +799,8 @@ function renderCheckoutSummary() {
   const shippingSelect = document.getElementById('checkout-shipping');
   let shippingCost = 0;
   if (shippingSelect) {
-    if (shippingSelect.value.includes('Standard')) shippingCost = 50;
-    else if (shippingSelect.value.includes('Express')) shippingCost = 100;
+    if (shippingSelect.value.includes('Standard')) shippingCost = 49;
+    else if (shippingSelect.value.includes('Express')) shippingCost = 79;
   }
 
   const subtotal = getCartTotal();
@@ -849,12 +950,13 @@ function renderCheckoutSummary() {
 export function toggleGift() {
   const chk = document.getElementById('checkout-is-gift');
   const msg = document.getElementById('gift-message-container');
+  const msgInput = document.getElementById('checkout-gift-message');
   if (chk && msg) {
     if (chk.checked) {
       msg.classList.remove('hidden');
     } else {
       msg.classList.add('hidden');
-      document.getElementById('checkout-gift-message').value = '';
+      if (msgInput) msgInput.value = '';
     }
   }
   renderCheckoutSummary();
@@ -893,6 +995,8 @@ function renderCheckoutAddons() {
       price = variants[0].selling_price || variants[0].price || p.price;
     }
 
+    const firstVariantName = (variants && variants.length > 0 && variants[0].name) ? variants[0].name.replace(/'/g, "\\'") : '';
+
     return `
       <div class="snap-start shrink-0 w-36 bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm flex flex-col">
         <img src="${p.image}" class="w-full h-24 object-cover" alt="${p.name}">
@@ -900,7 +1004,7 @@ function renderCheckoutAddons() {
           <h5 class="text-xs font-bold text-gray-800 line-clamp-1 mb-1">${p.name}</h5>
           <div class="flex items-center justify-between mt-auto">
             <span class="text-sm font-bold text-primary">₹${price}</span>
-            <button type="button" onclick="window.RanjitCart.addToCart(${p.id}, 1, '${(variants && variants.length > 0) ? variants[0].name : ''}', ${price}, null, event)" class="bg-primary/10 text-primary hover:bg-primary hover:text-white rounded-full p-1.5 transition-colors">
+            <button type="button" onclick="window.RanjitCart.addToCart(${p.id}, 1, '${firstVariantName || ''}' || null, ${price})" class="bg-primary/10 text-primary hover:bg-primary hover:text-white rounded-full p-1.5 transition-colors">
               <i data-lucide="plus" class="w-3 h-3"></i>
             </button>
           </div>
@@ -932,10 +1036,16 @@ export function openCheckoutModal() {
   generateCaptcha();
 
   // Load Saved Details
-  const savedDetails = JSON.parse(localStorage.getItem('ranjit_saved_details') || '{}');
-  if (savedDetails.name) document.getElementById('checkout-name').value = savedDetails.name;
-  if (savedDetails.phone) document.getElementById('checkout-phone').value = savedDetails.phone;
-  if (savedDetails.address) document.getElementById('checkout-address').value = savedDetails.address;
+  let savedDetails = {};
+  try {
+    savedDetails = JSON.parse(localStorage.getItem('ranjit_saved_details') || '{}');
+  } catch (e) {}
+  const nameEl = document.getElementById('checkout-name');
+  const phoneEl = document.getElementById('checkout-phone');
+  const addrEl = document.getElementById('checkout-address');
+  if (savedDetails.name && nameEl) nameEl.value = savedDetails.name;
+  if (savedDetails.phone && phoneEl) phoneEl.value = savedDetails.phone;
+  if (savedDetails.address && addrEl) addrEl.value = savedDetails.address;
   // Let user type pincode or let verifiedPincode take precedence
   
   // Apply Checkout Features
@@ -1005,14 +1115,15 @@ export async function placeOrder() {
   const custName = document.getElementById('checkout-name')?.value?.trim();
   const custAddr = document.getElementById('checkout-address')?.value?.trim();
   const custPhone = document.getElementById('checkout-phone')?.value?.trim();
-  const custPincode = document.getElementById('checkout-pincode')?.value?.trim();
+  const pincodeEl = document.getElementById('checkout-pincode');
+  const custPincode = pincodeEl ? pincodeEl.value.trim() : (verifiedPincode || '');
   const shipping = document.getElementById('checkout-shipping')?.value;
   const utr = document.getElementById('checkout-utr')?.value?.trim();
 
   const pincodeError = document.getElementById('pincode-error');
   if (pincodeError) pincodeError.classList.add('hidden');
 
-  if (!custName || !custAddr || !custPhone || !custPincode) {
+  if (!custName || !custAddr || !custPhone || (pincodeEl && !custPincode)) {
     alert('Please fill in your Name, Address, Pincode, and Phone Number.');
     return;
   }
@@ -1076,8 +1187,8 @@ export async function placeOrder() {
 
     // 1. Calculate Costs
     let shippingCost = 0;
-    if (shipping && shipping.includes('Standard')) shippingCost = 50;
-    else if (shipping && shipping.includes('Express')) shippingCost = 100;
+    if (shipping && shipping.includes('Standard')) shippingCost = 49;
+    else if (shipping && shipping.includes('Express')) shippingCost = 79;
 
     const subtotal = getCartTotal();
     let discountAmount = 0;
@@ -1128,8 +1239,11 @@ export async function placeOrder() {
         status: 'Processing'
       });
       if (error) {
+        const isNetworkErr = !error.code && (error.message?.includes('Failed to fetch') || error.message?.includes('AbortError') || error.message?.includes('aborted'));
         console.error("Supabase order insert error:", error);
-        throw new Error("Failed to save order to database.");
+        if (!isNetworkErr) {
+          throw new Error("Failed to save order to database.");
+        }
       }
     }
 
@@ -1241,13 +1355,23 @@ export function buyNow(productId) {
 }
 
 export async function initProducts() {
-  if (!supabase) return;
+  if (!supabase) {
+    PRODUCTS = [...fallbackProducts];
+    return;
+  }
   try {
-    const { data: productsData, error: pError } = await supabase.from('products').select('*').order('name', { ascending: true });
-    if (pError) throw pError;
-    
-    const { data: reviewsData, error: rError } = await supabase.from('reviews').select('*');
-    if (rError) throw rError;
+    const [productsRes, reviewsRes] = await Promise.allSettled([
+      supabase.from('products').select('*').order('name', { ascending: true }),
+      supabase.from('reviews').select('*')
+    ]);
+
+    const productsResult = productsRes.status === 'fulfilled' ? productsRes.value : { error: productsRes.reason };
+    const reviewsResult = reviewsRes.status === 'fulfilled' ? reviewsRes.value : { data: [] };
+
+    if (productsResult.error) throw productsResult.error;
+
+    const productsData = productsResult.data;
+    const reviewsData = reviewsResult.data || [];
 
     if (productsData && productsData.length > 0) {
       PRODUCTS = productsData.map(p => {
@@ -1264,78 +1388,136 @@ export async function initProducts() {
           avgRating: parseFloat(avgRating)
         };
       });
+    } else {
+      PRODUCTS = [...fallbackProducts];
     }
   } catch (err) {
-    console.error("Failed to fetch products or reviews from Supabase.", err);
+    console.error("Failed to fetch products or reviews from Supabase, using fallback catalog:", err);
+    if (PRODUCTS.length === 0) {
+      PRODUCTS = [...fallbackProducts];
+    }
+  }
+}
+
+let starListenersBound = false;
+let authListenerBound = false;
+
+function bindReviewStars() {
+  if (starListenersBound) return;
+  const starBtns = document.querySelectorAll('.star-btn');
+  if (starBtns.length === 0) return;
+  starListenersBound = true;
+  starBtns.forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      const rating = parseInt(e.currentTarget.dataset.rating);
+      const ratingEl = document.getElementById('review-rating');
+      const errEl = document.getElementById('review-rating-error');
+      if (ratingEl) ratingEl.value = rating;
+      if (errEl) errEl.classList.add('hidden');
+      
+      document.querySelectorAll('.star-btn i').forEach((icon, index) => {
+        if (index < rating) {
+          icon.classList.add('fill-amber-500', 'text-amber-500');
+          icon.classList.remove('text-gray-300');
+        } else {
+          icon.classList.remove('fill-amber-500', 'text-amber-500');
+          icon.classList.add('text-gray-300');
+        }
+      });
+    });
+  });
+}
+
+function bindAuthListener() {
+  if (authListenerBound || !supabase) return;
+  authListenerBound = true;
+  try {
+    supabase.auth.onAuthStateChange((event, session) => {
+      if (session) {
+        currentUser = session.user;
+        loadUserProfile();
+      } else {
+        currentUser = null;
+      }
+    });
+  } catch (err) {
+    console.warn("Auth listener setup skipped:", err);
   }
 }
 
 // ─── Initialize ──────────────────────────────────────────────
 export async function init() {
-  await initProducts();
-  
-  if (supabase) {
-    try {
-      const { data, error } = await supabase.from('pincodes').select('code, is_cod_available').eq('is_active', true);
-      if (!error && data) {
-        allowedPincodesData = data;
-        allowedPincodes = data.map(p => p.code);
-      }
+  loadCart();
+  bindReviewStars();
+  bindAuthListener();
 
-      // Fetch global settings
-      const { data: settingsData, error: settingsError } = await supabase.from('store_settings').select('*').eq('id', 1).single();
-      if (!settingsError && settingsData) {
-        orderWhatsapp = settingsData.order_whatsapp || orderWhatsapp;
-        inquiryWhatsapp = settingsData.inquiry_whatsapp || inquiryWhatsapp;
-        servicesWhatsapp = settingsData.services_whatsapp || servicesWhatsapp;
-        
-        // Dynamically update UI links that rely on servicesWhatsapp
-        document.querySelectorAll('a[href*="916371900967"]').forEach(link => {
-            link.href = link.href.replace('916371900967', servicesWhatsapp);
-            if (link.textContent.includes('6371900967')) {
-                link.textContent = link.textContent.replace('6371900967', servicesWhatsapp.slice(2)); // assume +91
-            }
-        });
+  // Fetch products, pincodes, and settings in parallel so initialization is fast
+  const [, pincodesRes, settingsRes] = await Promise.allSettled([
+    initProducts(),
+    supabase ? supabase.from('pincodes').select('code, is_cod_available').eq('is_active', true) : Promise.resolve({ data: null }),
+    supabase ? supabase.from('store_settings').select('*').eq('id', 1).single() : Promise.resolve({ data: null })
+  ]);
 
-        // Apply featured section settings if on landing page
-        const isProductsPage = window.location.pathname.includes('products');
-        if (!isProductsPage) {
-            const titleEl = document.getElementById('featured-title');
-            const subtitleEl = document.getElementById('featured-subtitle');
-            if (titleEl && settingsData.featured_title) titleEl.textContent = settingsData.featured_title;
-            if (subtitleEl && settingsData.featured_subtitle) subtitleEl.textContent = settingsData.featured_subtitle;
-        }
-
-        // Apply checkout features
-        if (settingsData.landing_config && settingsData.landing_config.checkout_settings) {
-            checkoutFeatures = settingsData.landing_config.checkout_settings;
-        }
-      }
-    } catch (e) { console.error("Error fetching initial data", e); }
+  const pincodesVal = pincodesRes.status === 'fulfilled' ? pincodesRes.value : null;
+  if (pincodesVal && !pincodesVal.error && pincodesVal.data && pincodesVal.data.length > 0) {
+    allowedPincodesData = pincodesVal.data;
+    allowedPincodes = pincodesVal.data.map(p => p.code);
+  } else {
+    allowedPincodesData = [...fallbackPincodesData];
+    allowedPincodes = fallbackPincodesData.map(p => p.code);
   }
 
-  loadCart();
+  let settingsData = null;
+  if (settingsRes.status === 'fulfilled' && settingsRes.value && !settingsRes.value.error) {
+    settingsData = settingsRes.value.data;
+  }
 
-  // Check URL for category filters
+  if (settingsData) {
+    orderWhatsapp = settingsData.order_whatsapp || orderWhatsapp;
+    inquiryWhatsapp = settingsData.inquiry_whatsapp || inquiryWhatsapp;
+    servicesWhatsapp = settingsData.services_whatsapp || servicesWhatsapp;
+    
+    // Dynamically update UI links that rely on servicesWhatsapp
+    document.querySelectorAll('a[href*="916371900967"]').forEach(link => {
+        link.href = link.href.replace('916371900967', servicesWhatsapp);
+        if (link.textContent.includes('6371900967')) {
+            link.textContent = link.textContent.replace('6371900967', servicesWhatsapp.slice(2));
+        }
+    });
+
+    // Apply featured section settings if on landing page
+    const isProductsPage = window.location.pathname.includes('products');
+    if (!isProductsPage) {
+        const titleEl = document.getElementById('featured-title');
+        const subtitleEl = document.getElementById('featured-subtitle');
+        if (titleEl && settingsData.featured_title) titleEl.textContent = settingsData.featured_title;
+        if (subtitleEl && settingsData.featured_subtitle) subtitleEl.textContent = settingsData.featured_subtitle;
+    }
+
+    // Apply checkout features
+    if (settingsData.landing_config && settingsData.landing_config.checkout_settings) {
+        checkoutFeatures = settingsData.landing_config.checkout_settings;
+    }
+  }
+
+  // Check URL for category or search filters
   const urlParams = new URLSearchParams(window.location.search);
   const categoryParam = urlParams.get('category');
+  const searchParam = urlParams.get('search');
   const isProductsPage = window.location.pathname.includes('products');
   
-  if (categoryParam) {
+  if (searchParam) {
+    currentSearchFilter = searchParam;
+    currentCategoryFilter = null;
+    isViewAll = false;
+  } else if (categoryParam) {
     currentCategoryFilter = categoryParam;
+    currentSearchFilter = null;
     isViewAll = false;
   } else if (isProductsPage) {
     isViewAll = true;
-  } else {
-    // If we're on the landing page without a URL param, check if admin set a featured category
-    if (supabase) {
-        try {
-            const { data: settingsData } = await supabase.from('store_settings').select('featured_category').eq('id', 1).single();
-            if (settingsData && settingsData.featured_category && settingsData.featured_category.trim() !== '') {
-                currentCategoryFilter = settingsData.featured_category.trim();
-            }
-        } catch (e) {}
-    }
+  } else if (settingsData && settingsData.featured_category && settingsData.featured_category.trim() !== '') {
+    currentCategoryFilter = settingsData.featured_category.trim();
   }
 
   renderProducts();
@@ -1803,28 +1985,7 @@ export async function submitReview() {
   }
 }
 
-// Attach event listeners for Star Rating in Write Review Modal
-if (typeof document !== 'undefined') {
-  document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('.star-btn').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        const rating = parseInt(e.currentTarget.dataset.rating);
-        document.getElementById('review-rating').value = rating;
-        document.getElementById('review-rating-error').classList.add('hidden');
-        
-        document.querySelectorAll('.star-btn i').forEach((icon, index) => {
-          if (index < rating) {
-            icon.classList.add('fill-amber-500', 'text-amber-500');
-            icon.classList.remove('text-gray-300');
-          } else {
-            icon.classList.remove('fill-amber-500', 'text-amber-500');
-            icon.classList.add('text-gray-300');
-          }
-        });
-      });
-    });
-  });
-}
+// Star rating click handlers are bound in init() via bindReviewStars()
 
 export function updateVariantPrice(productId, variantIndex) {
     const product = PRODUCTS.find(p => p.id === productId);
@@ -2010,17 +2171,5 @@ export async function updateProfile() {
   }
 }
 
-// Attach auth state listener
-if (typeof document !== 'undefined') {
-  document.addEventListener('DOMContentLoaded', () => {
-    supabase.auth.onAuthStateChange((event, session) => {
-      if (session) {
-        currentUser = session.user;
-        loadUserProfile();
-      } else {
-        currentUser = null;
-      }
-    });
-  });
-}
+// Auth state listener is bound in init() via bindAuthListener()
 
