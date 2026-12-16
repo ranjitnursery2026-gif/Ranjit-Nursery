@@ -1,8 +1,5 @@
-const CACHE_NAME = 'ranjit-nursery-cache-v4';
+const CACHE_NAME = 'ranjit-nursery-cache-v5';
 const urlsToCache = [
-  '/',
-  '/index.html',
-  '/products.html',
   '/logo.png',
   '/manifest.json'
 ];
@@ -21,11 +18,21 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
-  // Skip cross-origin requests and Vite dev HMR/module URLs
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/@') || url.pathname.startsWith('/node_modules/')) return;
 
-  // Network-first strategy so code and views always stay fresh when online
+  // Never intercept or cache HTML documents/views or SW itself so Vercel deployments never serve stale asset hashes
+  if (
+    req.mode === 'navigate' ||
+    url.pathname === '/' ||
+    url.pathname.endsWith('.html') ||
+    url.pathname.startsWith('/views/') ||
+    url.pathname === '/sw.js'
+  ) {
+    return;
+  }
+
+  // Network-first for static assets with cache fallback
   event.respondWith(
     fetch(req)
       .then(response => {

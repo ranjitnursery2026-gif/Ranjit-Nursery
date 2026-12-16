@@ -12,6 +12,7 @@ export default defineConfig({
         main: resolve(__dirname, 'index.html'),
         products: resolve(__dirname, 'products.html'),
         admin: resolve(__dirname, 'admin.html'),
+        notFound: resolve(__dirname, '404.html'),
       },
     },
   },

@@ -511,7 +511,7 @@ const initializeApp = () => {
         gridEl.innerHTML = matchedProducts.map(p => `
           <div class="bg-white/10 backdrop-blur-md rounded-xl p-3 border border-white/10 flex flex-col hover:bg-white/20 transition-all group">
             <div class="w-full h-32 sm:h-24 md:h-32 rounded-lg overflow-hidden mb-3 shrink-0">
-              <img src="${p.image || '/images/default.png'}" alt="${p.name}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300">
+              <img src="${p.image || '/images/indoor_cat.png'}" onerror="this.onerror=null;this.src='/images/indoor_cat.png'" alt="${p.name}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300">
             </div>
             <h4 class="text-white font-bold text-sm leading-tight mb-1 line-clamp-2 flex-grow">${p.name}</h4>
             <div class="flex items-center justify-between mt-2 pt-2 border-t border-white/10">
@@ -665,7 +665,7 @@ const initializeApp = () => {
 
       searchResults.innerHTML = '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' + matches.map(p => `
         <div class="bg-white rounded-xl p-3 border border-gray-100 flex items-center gap-3 hover:bg-gray-50 transition-colors shadow-sm">
-          <img src="${p.image || '/images/default.png'}" alt="${p.name}" class="w-16 h-16 rounded-lg object-cover">
+          <img src="${p.image || '/images/indoor_cat.png'}" onerror="this.onerror=null;this.src='/images/indoor_cat.png'" alt="${p.name}" class="w-16 h-16 rounded-lg object-cover">
           <div class="flex-grow">
             <h4 class="text-gray-900 font-bold text-sm line-clamp-2">${p.name}</h4>
             <span class="text-emerald-600 font-bold text-sm">₹${p.price}</span>
@@ -795,7 +795,7 @@ window.fetchAndRenderLandingPage = async () => {
                 const imgUrl = banner.image || fallbackImage;
                 return `
                 <div class="snap-center shrink-0 w-full relative aspect-[5/3] overflow-hidden ${banner.bg_color || 'bg-gradient-to-r from-emerald-800 to-primary'}">
-                    <img src="${imgUrl}" class="absolute inset-0 w-full h-full object-cover z-0">
+                    <img src="${imgUrl}" onerror="this.onerror=null;this.src='${fallbackImage}'" class="absolute inset-0 w-full h-full object-cover z-0">
                     <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent z-0"></div>
                     <div class="relative z-10 flex flex-col justify-end h-full p-4 pb-5">
                       <span class="bg-white/20 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider backdrop-blur-md w-max text-white border border-white/30 mb-1">Promo</span>
@@ -914,7 +914,7 @@ window.fetchAndRenderLandingPage = async () => {
                 config.image_categories.map(cat => `
                 <a href="${cat.link || 'products.html'}" class="snap-start shrink-0 flex flex-col items-center gap-1.5 w-[60px]">
                     <div class="w-[60px] h-[60px] rounded-full overflow-hidden border border-gray-200 p-[2px] bg-white shadow-sm">
-                        <img src="${cat.image}" class="w-full h-full rounded-full object-cover" alt="${cat.name}">
+                        <img src="${cat.image || '/images/indoor_cat.png'}" onerror="this.onerror=null;this.src='/images/indoor_cat.png'" class="w-full h-full rounded-full object-cover" alt="${cat.name}">
                     </div>
                     <span class="text-[9px] font-bold text-gray-800 text-center leading-tight">${cat.name}</span>
                 </a>
@@ -975,7 +975,7 @@ window.fetchAndRenderLandingPage = async () => {
                     <div onclick="window.openDealModal(${index})" class="snap-start shrink-0 w-32 bg-white rounded-xl overflow-hidden shadow-xl flex flex-col relative group cursor-pointer">
                         <span class="absolute top-0 left-0 bg-red-500 text-white text-[9px] font-bold px-2 py-0.5 rounded-br-lg z-10 shadow-sm">${p.discount}</span>
                         <div class="relative w-full h-28 overflow-hidden">
-                            <img src="${p.image}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
+                            <img src="${p.image || '/images/indoor_cat.png'}" onerror="this.onerror=null;this.src='/images/indoor_cat.png'" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
                             <div class="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                                 <span class="bg-white/90 text-gray-900 text-[10px] font-bold px-2 py-1 rounded-full backdrop-blur-sm shadow-sm"><i data-lucide="eye" class="w-3 h-3 inline"></i> Quick View</span>
                             </div>
@@ -1123,7 +1123,9 @@ window.fetchAndRenderLandingPage = async () => {
         if (bestSellersGrid && config.best_sellers && config.best_sellers.category) {
             bestSellersGrid.dataset.category = config.best_sellers.category;
             // Trigger cart.js render again if products are already loaded
-            if (window.renderProducts) window.renderProducts();
+            if (Cart.PRODUCTS && Cart.PRODUCTS.length > 0 && Cart.renderProducts) {
+                Cart.renderProducts();
+            }
         }
 
         

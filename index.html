@@ -227,6 +227,17 @@
         window.location.reload();
       }
     });
+
+    // Failsafe: ensure preloader never stays stuck even if module loading stalls
+    setTimeout(() => {
+      const preloader = document.getElementById('app-preloader');
+      if (preloader) {
+        preloader.classList.add('opacity-0', 'pointer-events-none');
+        setTimeout(() => preloader.remove(), 700);
+      }
+      document.body.classList.remove('overflow-hidden');
+      document.body.classList.add('overflow-x-hidden');
+    }, 7000);
   </script>
   <script>
     window.openModal = function (id) {
