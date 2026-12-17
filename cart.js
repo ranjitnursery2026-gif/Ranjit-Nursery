@@ -14,6 +14,54 @@ let appliedCoupon = null;
 export let allowedPincodes = [];
 export let allowedPincodesData = [];
 export let verifiedPincode = null;
+const PINCODE_STORAGE_KEY = 'ranjit_verified_pincode';
+const UPI_ID = '7735227575@ibl';
+const UPI_PAYEE_NAME = 'Ranjit Nursery';
+
+function getEffectivePrice(product, variantPrice = null) {
+  if (variantPrice !== null && variantPrice !== undefined && variantPrice !== '' && !isNaN(Number(variantPrice))) {
+    return Number(variantPrice);
+  }
+  const basePrice = Number(product.price) || 0;
+  const discPrice = product.discount_price !== undefined && product.discount_price !== null ? Number(product.discount_price) : NaN;
+  if (!isNaN(discPrice) && discPrice > 0 && discPrice < basePrice) {
+    return discPrice;
+  }
+  return basePrice;
+}
+
+function escapeHtml(str) {
+  return String(str ?? '').replace(/[&<>"']/g, ch => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[ch]));
+}
+
+async function copyTextToClipboard(text) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (e) {}
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch (e) {
+    return false;
+  }
+}
 
 // ─── Global Store Settings ───────────────────────────────────
 export let orderWhatsapp = '919692905128';
@@ -103,11 +151,21 @@ export function applyCoupon() {
     msgEl.classList.add('text-red-500');
   } else {
     appliedCoupon = { code, ...coupon };
-    msgEl.textContent = 'Coupon applied successfully!';
+    msgEl.textContent = `Coupon ${code} applied successfully!`;
     msgEl.classList.add('text-emerald-600');
   }
   
   renderCheckoutSummary();
+}
+
+export function removeCoupon() {
+  appliedCoupon = null;
+  const inputEl = document.getElementById('promo-code-input');
+  const msgEl = document.getElementById('promo-message');
+  if (inputEl) inputEl.value = '';
+  if (msgEl) msgEl.classList.add('hidden');
+  renderCheckoutSummary();
+  showToast('Promo code removed.');
 }
 
 function saveCart() {
@@ -147,10 +205,17 @@ export function addToCart(productId, qty = 1, variantName = null, variantPrice =
       showToast(`Only ${stock} left in stock.`);
       return;
     }
-    const itemToAdd = { ...product, qty, cartItemId: cId };
+    const effectivePrice = getEffectivePrice(product, variantName ? variantPrice : null);
+    const baseMrp = Number(product.price) || effectivePrice;
+    const itemToAdd = {
+      ...product,
+      price: effectivePrice,
+      originalMrp: !variantName && baseMrp > effectivePrice ? baseMrp : undefined,
+      qty,
+      cartItemId: cId
+    };
     if (variantName) {
-        itemToAdd.variantName = variantName;
-        itemToAdd.price = variantPrice;
+      itemToAdd.variantName = variantName;
     }
     cart.push(itemToAdd);
   }
@@ -203,10 +268,14 @@ export function getCartCount() {
   return cart.reduce((sum, item) => sum + item.qty, 0);
 }
 
-export function clearCart() {
+export function clearCart(silent = true) {
   cart = [];
+  appliedCoupon = null;
   saveCart();
   updateCartUI();
+  if (!silent) {
+    showToast('Cart cleared');
+  }
 }
 
 // ─── Toast Notification ──────────────────────────────────────
@@ -720,65 +789,139 @@ function updateCartUI() {
 }
 
 // ─── Cart Drawer Rendering ───────────────────────────────────
+function updateDrawerCheckoutButtonState() {
+  const checkoutBtn = document.getElementById('cart-checkout-btn');
+  if (!checkoutBtn) return;
+
+  if (cart.length === 0) {
+    checkoutBtn.disabled = true;
+    checkoutBtn.innerHTML = '<i data-lucide="credit-card" class="w-5 h-5"></i> Proceed to Checkout';
+  } else if (!verifiedPincode) {
+    checkoutBtn.disabled = true;
+    checkoutBtn.innerHTML = '<i data-lucide="map-pin" class="w-5 h-5"></i> Verify Pincode to Proceed';
+  } else {
+    checkoutBtn.disabled = false;
+    checkoutBtn.innerHTML = '<i data-lucide="credit-card" class="w-5 h-5"></i> Proceed to Checkout';
+  }
+  if (typeof lucide !== 'undefined') lucide.createIcons();
+}
+
+function renderCartOfferProgress(subtotal) {
+  const box = document.getElementById('cart-offer-progress');
+  if (!box) return;
+
+  if (cart.length === 0) {
+    box.classList.add('hidden');
+    box.innerHTML = '';
+    return;
+  }
+
+  const tiers = Object.entries(VALID_COUPONS)
+    .filter(([, details]) => details.minSpend > 0)
+    .sort((a, b) => a[1].minSpend - b[1].minSpend);
+
+  if (tiers.length === 0) {
+    box.classList.add('hidden');
+    return;
+  }
+
+  const nextTier = tiers.find(([, details]) => subtotal < details.minSpend);
+  box.classList.remove('hidden');
+
+  if (nextTier) {
+    const [code, details] = nextTier;
+    const remaining = Math.max(0, Math.ceil(details.minSpend - subtotal));
+    const pct = Math.min(100, Math.max(8, Math.round((subtotal / details.minSpend) * 100)));
+    box.innerHTML = `
+      <div class="bg-emerald-50/80 border border-emerald-100 rounded-xl p-2.5">
+        <div class="flex items-center justify-between text-xs font-semibold text-emerald-900 mb-1.5 gap-2">
+          <span class="flex items-center gap-1.5 truncate"><i data-lucide="sparkles" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>Add ₹${remaining.toLocaleString('en-IN')} for <strong class="text-emerald-700">${escapeHtml(code)}</strong></span>
+          <span class="text-[11px] font-bold text-emerald-700 shrink-0">${pct}%</span>
+        </div>
+        <div class="w-full h-1.5 bg-emerald-100 rounded-full overflow-hidden">
+          <div class="h-full bg-emerald-600 rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+        </div>
+      </div>`;
+  } else {
+    const topCode = tiers[tiers.length - 1][0];
+    box.innerHTML = `
+      <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 flex items-center gap-2 text-xs font-semibold text-emerald-800">
+        <i data-lucide="party-popper" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+        <span>All savings unlocked! Apply <strong>${escapeHtml(topCode)}</strong> at checkout.</span>
+      </div>`;
+  }
+}
+
 function renderCartDrawerItems() {
   const list = document.getElementById('cart-items-list');
   const emptyMsg = document.getElementById('cart-empty');
   const subtotalEl = document.getElementById('cart-subtotal');
-  const checkoutBtn = document.getElementById('cart-checkout-btn');
+  const drawerCountEl = document.getElementById('cart-drawer-count');
+  const clearBtn = document.getElementById('cart-clear-btn');
 
   if (!list) return;
+
+  const totalCount = getCartCount();
+  if (drawerCountEl) {
+    if (totalCount > 0) {
+      drawerCountEl.textContent = `${totalCount} ${totalCount === 1 ? 'item' : 'items'}`;
+      drawerCountEl.classList.remove('hidden');
+    } else {
+      drawerCountEl.classList.add('hidden');
+    }
+  }
+  if (clearBtn) {
+    clearBtn.classList.toggle('hidden', cart.length === 0);
+  }
 
   if (cart.length === 0) {
     list.innerHTML = '';
     if (emptyMsg) emptyMsg.classList.remove('hidden');
     if (subtotalEl) subtotalEl.textContent = '₹0';
-    if (checkoutBtn) {
-      checkoutBtn.disabled = true;
-      checkoutBtn.innerHTML = '<i data-lucide="credit-card" class="w-5 h-5"></i> Proceed to Checkout';
-    }
+    renderCartOfferProgress(0);
+    updateDrawerCheckoutButtonState();
     return;
   }
 
   if (emptyMsg) emptyMsg.classList.add('hidden');
-  
-  if (checkoutBtn) {
-    if (!verifiedPincode) {
-      checkoutBtn.disabled = true;
-      checkoutBtn.innerHTML = '<i data-lucide="map-pin" class="w-5 h-5"></i> Verify Pincode to Proceed';
-    } else {
-      checkoutBtn.disabled = false;
-      checkoutBtn.innerHTML = '<i data-lucide="credit-card" class="w-5 h-5"></i> Proceed to Checkout';
-    }
-  }
+
+  const subtotal = getCartTotal();
+  renderCartOfferProgress(subtotal);
 
   list.innerHTML = cart.map(item => {
     const originalPrice = item.price * item.qty;
     let finalPrice = originalPrice;
     let b2bBadge = '';
-    
+
     if (item.qty >= 50) {
       finalPrice = originalPrice * 0.8;
       b2bBadge = `<span class="bg-amber-100 text-amber-800 text-[9px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wider block mt-1 w-max shadow-sm">B2B Discount (20% Off)</span>`;
     }
 
+    const mrpBadge = item.originalMrp && item.originalMrp > item.price
+      ? `<span class="text-xs text-gray-400 line-through font-normal ml-1">₹${Number(item.originalMrp).toLocaleString('en-IN')}</span>`
+      : '';
+
+    const itemKey = String(item.cartItemId || item.id).replace(/'/g, "\\'");
+
     return `
       <div class="flex items-center gap-3 bg-gray-50 rounded-2xl p-3 border border-gray-100 transition-all hover:border-primary/20">
-        <img src="${item.image}" alt="${item.name}" class="w-16 h-16 rounded-xl object-cover flex-shrink-0 shadow-sm" />
+        <img src="${item.image}" alt="${escapeHtml(item.name)}" onerror="this.onerror=null;this.src='/images/logo.jpg';" class="w-16 h-16 rounded-xl object-cover flex-shrink-0 shadow-sm bg-white" />
         <div class="flex-1 min-w-0">
-          <h4 class="font-semibold text-gray-900 text-sm truncate">${item.name}</h4>
-          ${item.variantName ? `<p class="text-xs text-gray-500 font-medium mb-1">Variant: ${item.variantName}</p>` : ''}
-          <p class="text-primary font-bold text-sm">₹${item.price}</p>
+          <h4 class="font-semibold text-gray-900 text-sm truncate">${escapeHtml(item.name)}</h4>
+          ${item.variantName ? `<p class="text-xs text-gray-500 font-medium mb-0.5">Variant: ${escapeHtml(item.variantName)}</p>` : ''}
+          <p class="text-primary font-bold text-sm">₹${Number(item.price).toLocaleString('en-IN')}${mrpBadge}</p>
           ${b2bBadge}
-          <div class="flex items-center gap-2 mt-1">
-            <button onclick="window.RanjitCart.updateQty('${item.cartItemId || item.id}', -1)" class="w-7 h-7 rounded-lg bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold text-sm flex items-center justify-center transition-colors">−</button>
+          <div class="flex items-center gap-2 mt-1.5">
+            <button type="button" onclick="window.RanjitCart.updateQty('${itemKey}', -1)" aria-label="Decrease quantity" class="w-8 h-8 rounded-lg bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold text-base flex items-center justify-center transition-colors">−</button>
             <span class="font-bold text-sm w-6 text-center">${item.qty}</span>
-            <button onclick="window.RanjitCart.updateQty('${item.cartItemId || item.id}', 1)" class="w-7 h-7 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary font-bold text-sm flex items-center justify-center transition-colors">+</button>
+            <button type="button" onclick="window.RanjitCart.updateQty('${itemKey}', 1)" aria-label="Increase quantity" class="w-8 h-8 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary font-bold text-base flex items-center justify-center transition-colors">+</button>
           </div>
         </div>
-        <div class="text-right flex flex-col items-end gap-1">
-          ${item.qty >= 50 ? `<span class="text-xs text-gray-400 line-through font-semibold">₹${originalPrice}</span>` : ''}
-          <span class="font-bold text-gray-900 text-sm">₹${finalPrice}</span>
-          <button onclick="window.RanjitCart.removeFromCart('${item.cartItemId || item.id}')" class="text-red-400 hover:text-red-600 transition-colors p-1" title="Remove">
+        <div class="text-right flex flex-col items-end gap-1 shrink-0">
+          ${item.qty >= 50 ? `<span class="text-xs text-gray-400 line-through font-semibold">₹${originalPrice.toLocaleString('en-IN')}</span>` : ''}
+          <span class="font-bold text-gray-900 text-sm">₹${finalPrice.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</span>
+          <button type="button" onclick="window.RanjitCart.removeFromCart('${itemKey}')" class="text-red-400 hover:text-red-600 transition-colors p-1.5 rounded-lg hover:bg-red-50" title="Remove">
             <i data-lucide="trash-2" class="w-4 h-4"></i>
           </button>
         </div>
@@ -786,8 +929,8 @@ function renderCartDrawerItems() {
     `;
   }).join('');
 
-  if (subtotalEl) subtotalEl.textContent = `₹${getCartTotal().toLocaleString('en-IN')}`;
-  if (typeof lucide !== 'undefined') lucide.createIcons();
+  if (subtotalEl) subtotalEl.textContent = `₹${subtotal.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+  updateDrawerCheckoutButtonState();
 }
 
 // ─── Cart Drawer Toggle ──────────────────────────────────────
@@ -847,9 +990,9 @@ function renderCheckoutSummary() {
       else if (details.value >= 15) { icon = 'party-popper'; color = 'amber'; }
       else if (details.minSpend > 0) { icon = 'gift'; color = 'emerald'; }
       
-      const applyAction = isEligible 
-        ? `onclick="window.RanjitCart.setPromoCode('${code}')"` 
-        : `onclick="alert('Add ₹${remaining.toLocaleString('en-IN')} more to unlock this offer.')"`;
+      const applyAction = isEligible
+        ? `onclick="window.RanjitCart.setPromoCode('${code}')"`
+        : `onclick="window.RanjitCart.notifyLockedCoupon('${code}', ${Math.ceil(remaining)})"`;
         
       return `
         <div class="snap-center shrink-0 w-64 bg-white border ${isEligible ? `border-${color}-200` : 'border-gray-200'} rounded-xl p-3 shadow-sm relative overflow-hidden group cursor-pointer transition-all ${isEligible ? 'hover:border-primary hover:shadow-md' : 'opacity-70'}" ${applyAction}>
@@ -905,28 +1048,49 @@ function renderCheckoutSummary() {
   let originalShipping = shippingCost;
   if (appliedCoupon) {
     if (appliedCoupon.type === 'percent') discountAmount = (subtotal * appliedCoupon.value) / 100;
-    else if (appliedCoupon.type === 'flat') discountAmount = appliedCoupon.value;
+    else if (appliedCoupon.type === 'flat') discountAmount = Math.min(subtotal, appliedCoupon.value);
     else if (appliedCoupon.type === 'shipping') shippingCost = 0;
   }
 
-  const total = (subtotal + shippingCost) - discountAmount;
+  // Update active coupon pill if present
+  const pillEl = document.getElementById('applied-coupon-pill');
+  if (pillEl) {
+    if (appliedCoupon) {
+      pillEl.classList.remove('hidden');
+      pillEl.innerHTML = `
+        <span class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800">
+          <i data-lucide="badge-check" class="w-4 h-4 text-emerald-600"></i>
+          Applied: <span class="tracking-wide">${escapeHtml(appliedCoupon.code)}</span>
+        </span>
+        <button type="button" onclick="window.RanjitCart.removeCoupon()" class="text-xs font-bold text-red-600 hover:text-red-700 underline underline-offset-2">Remove</button>
+      `;
+    } else {
+      pillEl.classList.add('hidden');
+      pillEl.innerHTML = '';
+    }
+  }
+
+  const total = Math.max(0, (subtotal + shippingCost) - discountAmount);
   
   let giftFee = 0;
   const giftChk = document.getElementById('checkout-is-gift');
   if (giftChk && giftChk.checked && checkoutFeatures.gifting_enabled) {
     giftFee = parseInt(checkoutFeatures.gifting_fee) || 49;
   }
-  const finalTotal = total + giftFee;
+  const finalTotal = Math.max(0, total + giftFee);
 
-  summaryContainer.innerHTML = cart.map(item => `
+  summaryContainer.innerHTML = cart.map(item => {
+    const lineTotal = item.qty >= 50 ? item.price * item.qty * 0.8 : item.price * item.qty;
+    return `
     <div class="flex flex-col text-sm py-1.5 border-b border-gray-100 last:border-0">
-      <div class="flex justify-between items-center">
-        <span class="text-gray-700">${item.name} × ${item.qty}</span>
-        <span class="font-bold text-gray-900">₹${(item.price * item.qty).toLocaleString('en-IN')}</span>
+      <div class="flex justify-between items-center gap-2">
+        <span class="text-gray-700 truncate">${escapeHtml(item.name)} × ${item.qty}</span>
+        <span class="font-bold text-gray-900 shrink-0">₹${lineTotal.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</span>
       </div>
-      ${item.variantName ? `<span class="text-xs text-gray-500">Variant: ${item.variantName}</span>` : ''}
+      ${item.variantName ? `<span class="text-xs text-gray-500">Variant: ${escapeHtml(item.variantName)}</span>` : ''}
     </div>
-  `).join('');
+  `;
+  }).join('');
 
   if (appliedCoupon && appliedCoupon.type === 'shipping') {
     summaryContainer.innerHTML += `
@@ -969,6 +1133,57 @@ function renderCheckoutSummary() {
       <span class="font-bold text-gray-900">Total Amount</span>
       <span class="font-extrabold text-primary text-xl">₹${finalTotal.toLocaleString('en-IN', {maximumFractionDigits: 0})}</span>
     </div>`;
+
+  // Sync live payable amount & UPI deep link in UPI payment box
+  const upiAmountEl = document.getElementById('checkout-upi-amount');
+  const upiDeepLink = document.getElementById('checkout-upi-deeplink');
+  const roundedTotal = Math.max(0, Math.round(finalTotal));
+  if (upiAmountEl) {
+    upiAmountEl.textContent = `₹${roundedTotal.toLocaleString('en-IN')}`;
+  }
+  if (upiDeepLink) {
+    upiDeepLink.href = `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent(UPI_PAYEE_NAME)}&am=${roundedTotal}&cu=INR&tn=${encodeURIComponent('Ranjit Nursery Order')}`;
+  }
+  if (typeof lucide !== 'undefined') lucide.createIcons();
+}
+
+export function notifyLockedCoupon(code, remaining) {
+  showToast(`Add ₹${Number(remaining).toLocaleString('en-IN')} more to unlock ${code}.`);
+}
+
+export function syncShippingOptionCards() {
+  const shippingSelect = document.getElementById('checkout-shipping');
+  if (!shippingSelect) return;
+  const val = shippingSelect.value;
+  document.querySelectorAll('.shipping-option-card').forEach(card => {
+    const isMatch = card.dataset.shipping === val;
+    card.classList.toggle('border-primary', isMatch);
+    card.classList.toggle('bg-emerald-50/70', isMatch);
+    card.classList.toggle('ring-1', isMatch);
+    card.classList.toggle('ring-primary/30', isMatch);
+    card.classList.toggle('border-gray-200', !isMatch);
+    card.classList.toggle('bg-white', !isMatch);
+  });
+}
+
+export function selectShippingMethod(methodValue) {
+  const shippingSelect = document.getElementById('checkout-shipping');
+  if (shippingSelect) {
+    shippingSelect.value = methodValue;
+    syncShippingOptionCards();
+    renderCheckoutSummary();
+  }
+}
+
+export async function copyUpiId() {
+  const ok = await copyTextToClipboard(UPI_ID);
+  const label = document.getElementById('copy-upi-btn-text');
+  if (label) {
+    const orig = label.textContent;
+    label.textContent = ok ? 'Copied!' : UPI_ID;
+    setTimeout(() => { label.textContent = orig; }, 2000);
+  }
+  showToast(ok ? `UPI ID copied: ${UPI_ID}` : `UPI ID: ${UPI_ID}`);
 }
 
 // ─── Checkout Features Logic ─────────────────────────────────
@@ -1048,6 +1263,15 @@ export function openCheckoutModal() {
   const overlay = document.getElementById('checkout-overlay');
   const content = document.getElementById('checkout-content');
   if (!modal) return;
+
+  // Ensure default shipping option is selected cleanly instead of blank placeholder
+  const shippingSelect = document.getElementById('checkout-shipping');
+  if (shippingSelect && !shippingSelect.value) {
+    const stdOpt = Array.from(shippingSelect.options).find(o => !o.disabled && o.value);
+    if (stdOpt) shippingSelect.value = stdOpt.value;
+  }
+  syncShippingOptionCards();
+  clearCheckoutFormError();
 
   // Render order summary inside the modal
   renderCheckoutSummary();
@@ -1135,21 +1359,153 @@ export function closeCheckoutModal() {
   document.body.style.overflow = '';
 }
 
+function showCheckoutFormError(message, focusEl = null) {
+  const errEl = document.getElementById('checkout-form-error');
+  const errText = document.getElementById('checkout-form-error-text');
+  if (errEl && errText) {
+    errText.textContent = message;
+    errEl.classList.remove('hidden');
+  } else {
+    showToast(message);
+  }
+  if (focusEl) {
+    focusEl.classList.add('ring-2', 'ring-red-400', 'border-red-400');
+    const clearRing = () => {
+      focusEl.classList.remove('ring-2', 'ring-red-400', 'border-red-400');
+      clearCheckoutFormError();
+    };
+    focusEl.addEventListener('input', clearRing, { once: true });
+    focusEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    focusEl.focus();
+  } else if (errEl) {
+    errEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+}
+
+function clearCheckoutFormError() {
+  const errEl = document.getElementById('checkout-form-error');
+  if (errEl) errEl.classList.add('hidden');
+}
+
+export function closeOrderConfirmation() {
+  const modal = document.getElementById('order-confirmation-modal');
+  if (modal) modal.classList.add('hidden');
+  document.body.style.overflow = '';
+}
+
+export function showOrderConfirmation({ orderId, custName, total, paymentMethod, waUrl }) {
+  let modal = document.getElementById('order-confirmation-modal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'order-confirmation-modal';
+    modal.className = 'fixed inset-0 z-[130] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm';
+    document.body.appendChild(modal);
+  }
+
+  const payLabel = paymentMethod === 'upi' ? 'UPI Payment' : 'Cash on Delivery (COD)';
+  modal.innerHTML = `
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-emerald-100 text-center relative animate-fade-in">
+      <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-4 shadow-sm">
+        <i data-lucide="check-circle-2" class="w-9 h-9"></i>
+      </div>
+      <h3 class="font-display text-2xl font-bold text-gray-900 mb-1">Order Confirmed!</h3>
+      <p class="text-sm text-gray-600 mb-5">Thank you, <span class="font-semibold text-gray-900">${escapeHtml(custName)}</span>. Your plants are being prepared with care.</p>
+
+      <div class="bg-gray-50 rounded-2xl p-4 border border-gray-100 mb-5 text-left space-y-2.5 text-sm">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-gray-500">Order ID</span>
+          <div class="flex items-center gap-2">
+            <span class="font-mono font-bold text-gray-900" id="confirm-order-id">${escapeHtml(orderId)}</span>
+            <button type="button" id="copy-confirm-order-btn" class="text-xs font-bold text-primary bg-primary/10 hover:bg-primary/20 px-2 py-1 rounded-lg transition-colors">Copy</button>
+          </div>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-gray-500">Total Amount</span>
+          <span class="font-extrabold text-primary text-base">₹${Math.round(total).toLocaleString('en-IN')}</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-gray-500">Payment</span>
+          <span class="font-semibold text-gray-800">${payLabel}</span>
+        </div>
+      </div>
+
+      <div class="space-y-2.5">
+        <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2 transition-all">
+          <i data-lucide="message-circle" class="w-5 h-5"></i> Send Order Details on WhatsApp
+        </a>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" id="confirm-track-btn" class="py-3 px-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold text-sm flex items-center justify-center gap-1.5 transition-colors">
+            <i data-lucide="package-search" class="w-4 h-4"></i> Track Order
+          </button>
+          <button type="button" id="confirm-continue-btn" class="py-3 px-3 rounded-xl border border-gray-200 hover:bg-gray-50 text-gray-700 font-semibold text-sm transition-colors">
+            Continue Shopping
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  modal.classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+
+  const copyBtn = document.getElementById('copy-confirm-order-btn');
+  if (copyBtn) {
+    copyBtn.addEventListener('click', async () => {
+      const ok = await copyTextToClipboard(orderId);
+      copyBtn.textContent = ok ? 'Copied!' : 'Copy';
+      showToast(ok ? `Order ID copied: ${orderId}` : `Order ID: ${orderId}`);
+    });
+  }
+  const trackBtn = document.getElementById('confirm-track-btn');
+  if (trackBtn) {
+    trackBtn.addEventListener('click', () => {
+      closeOrderConfirmation();
+      openTrackModal();
+      const input = document.getElementById('track-order-id');
+      if (input) input.value = orderId;
+    });
+  }
+  const contBtn = document.getElementById('confirm-continue-btn');
+  if (contBtn) {
+    contBtn.addEventListener('click', closeOrderConfirmation);
+  }
+  if (typeof lucide !== 'undefined') lucide.createIcons();
+}
+
 // ─── Place Order via WhatsApp & Supabase ──────────────────────
 export async function placeOrder() {
-  const custName = document.getElementById('checkout-name')?.value?.trim();
-  const custAddr = document.getElementById('checkout-address')?.value?.trim();
-  const custPhone = document.getElementById('checkout-phone')?.value?.trim();
+  clearCheckoutFormError();
+
+  const nameEl = document.getElementById('checkout-name');
+  const addrEl = document.getElementById('checkout-address');
+  const phoneEl = document.getElementById('checkout-phone');
+  const custName = nameEl?.value?.trim();
+  const custAddr = addrEl?.value?.trim();
+  const custPhone = phoneEl?.value?.trim();
   const pincodeEl = document.getElementById('checkout-pincode');
   const custPincode = pincodeEl ? pincodeEl.value.trim() : (verifiedPincode || '');
-  const shipping = document.getElementById('checkout-shipping')?.value;
+  const shippingEl = document.getElementById('checkout-shipping');
+  const shipping = shippingEl?.value || 'Standard (3-5 days)';
   const utr = document.getElementById('checkout-utr')?.value?.trim();
 
   const pincodeError = document.getElementById('pincode-error');
   if (pincodeError) pincodeError.classList.add('hidden');
 
-  if (!custName || !custAddr || !custPhone || (pincodeEl && !custPincode)) {
-    alert('Please fill in your Name, Address, Pincode, and Phone Number.');
+  if (!custName) {
+    showCheckoutFormError('Please enter your full name.', nameEl);
+    return;
+  }
+  const digitsPhone = (custPhone || '').replace(/\D/g, '');
+  if (!custPhone || digitsPhone.length < 10) {
+    showCheckoutFormError('Please enter a valid 10-digit WhatsApp / mobile number.', phoneEl);
+    return;
+  }
+  if (!custAddr) {
+    showCheckoutFormError('Please enter your full delivery address.', addrEl);
+    return;
+  }
+  if (pincodeEl && !/^\d{6}$/.test(custPincode)) {
+    showCheckoutFormError('Please enter a valid 6-digit delivery pincode.', pincodeEl);
     return;
   }
 
@@ -1159,7 +1515,7 @@ export async function placeOrder() {
   const now = Date.now();
   const recentLogs = logs.filter(time => now - time < 30 * 60 * 1000);
   if (recentLogs.length >= 2) {
-    alert('You have reached the maximum order limit for now. Please try again after 30 minutes to prevent spam.');
+    showCheckoutFormError('You have reached the maximum order limit (2 orders per 30 mins). Please try again shortly.');
     return;
   }
 
@@ -1169,7 +1525,7 @@ export async function placeOrder() {
   if (captchaInput && window.currentCaptchaAnswer) {
     if (parseInt(captchaInput.value) !== window.currentCaptchaAnswer) {
       if (captchaError) captchaError.classList.remove('hidden');
-      captchaInput.focus();
+      showCheckoutFormError('Please solve the quick math check correctly.', captchaInput);
       return;
     } else {
       if (captchaError) captchaError.classList.add('hidden');
@@ -1182,7 +1538,7 @@ export async function placeOrder() {
   if (paymentMethod === 'upi') {
     if (!utr || utr.length !== 12 || !/^\d{12}$/.test(utr)) {
       if (utrError) utrError.classList.remove('hidden');
-      document.getElementById('checkout-utr')?.focus();
+      showCheckoutFormError('Please enter a valid 12-digit UPI Transaction ID / UTR number.', document.getElementById('checkout-utr'));
       return;
     } else {
       if (utrError) utrError.classList.add('hidden');
@@ -1193,10 +1549,8 @@ export async function placeOrder() {
   if (allowedPincodes.length > 0 && !allowedPincodes.includes(custPincode)) {
     if (pincodeError) {
       pincodeError.classList.remove('hidden');
-      document.getElementById('checkout-pincode').focus();
-    } else {
-      alert("Sorry, we don't deliver to this area yet.");
     }
+    showCheckoutFormError("Sorry, we don't deliver to this pincode yet.", pincodeEl);
     return;
   }
 
@@ -1219,7 +1573,7 @@ export async function placeOrder() {
     let discountAmount = 0;
     if (appliedCoupon) {
       if (appliedCoupon.type === 'percent') discountAmount = (subtotal * appliedCoupon.value) / 100;
-      else if (appliedCoupon.type === 'flat') discountAmount = appliedCoupon.value;
+      else if (appliedCoupon.type === 'flat') discountAmount = Math.min(subtotal, appliedCoupon.value);
       else if (appliedCoupon.type === 'shipping') shippingCost = 0;
     }
 
@@ -1240,7 +1594,7 @@ export async function placeOrder() {
       }));
     }
 
-    const total = (subtotal + shippingCost + giftFee) - discountAmount;
+    const total = Math.max(0, (subtotal + shippingCost + giftFee) - discountAmount);
     
     // Generate Order ID (Local Time)
     const d = new Date();
@@ -1283,7 +1637,8 @@ export async function placeOrder() {
     msg += `━━━━━━━━━━━━━━━━━━\n`;
     msg += `*Order Items:*\n`;
     cart.forEach((item, i) => {
-      msg += `${i + 1}. ${item.name} × ${item.qty} = ₹${(item.price * item.qty).toLocaleString('en-IN')}\n`;
+      const lineTotal = item.qty >= 50 ? item.price * item.qty * 0.8 : item.price * item.qty;
+      msg += `${i + 1}. ${item.name} × ${item.qty} = ₹${lineTotal.toLocaleString('en-IN', { maximumFractionDigits: 0 })}\n`;
     });
     msg += `━━━━━━━━━━━━━━━━━━\n`;
     msg += `*Subtotal:* ₹${subtotal.toLocaleString('en-IN')}\n`;
@@ -1332,7 +1687,10 @@ export async function placeOrder() {
     msg += `Thank you for ordering from Ranjit Nursery! 🙏`;
 
     const encoded = encodeURIComponent(msg);
-    window.open(`https://wa.me/${orderWhatsapp}?text=${encoded}`, '_blank');
+    const waUrl = `https://wa.me/${orderWhatsapp}?text=${encoded}`;
+    try {
+      window.open(waUrl, '_blank');
+    } catch (e) {}
 
     // 4. Deduct stock in Supabase
     cart.forEach(async (item) => {
@@ -1357,11 +1715,12 @@ export async function placeOrder() {
       }
     });
 
-    clearCart();
+    clearCart(true);
     closeCheckoutModal();
+    showOrderConfirmation({ orderId, custName, total, paymentMethod, waUrl });
 
   } catch (error) {
-    alert(error.message);
+    showCheckoutFormError(error.message || 'Unable to place order right now. Please try again.');
   } finally {
     btn.innerHTML = originalBtnText;
     btn.disabled = false;
@@ -1372,8 +1731,21 @@ export async function placeOrder() {
 export function buyNow(productId) {
   const product = PRODUCTS.find(p => p.id === productId);
   if (!product) return;
-  // Clear cart, add only this product, then open checkout
-  cart = [{ ...product, qty: 1 }];
+  const stock = product.stock !== undefined && product.stock !== null ? product.stock : 10;
+  if (stock <= 0) {
+    showToast(`Sorry, ${product.name} is currently out of stock!`);
+    return;
+  }
+  const effectivePrice = getEffectivePrice(product);
+  const baseMrp = Number(product.price) || effectivePrice;
+  // Clear cart, add only this product using effective price, then open checkout
+  cart = [{
+    ...product,
+    price: effectivePrice,
+    originalMrp: baseMrp > effectivePrice ? baseMrp : undefined,
+    qty: 1,
+    cartItemId: productId
+  }];
   saveCart();
   updateCartUI();
   openCheckoutModal();
@@ -1545,8 +1917,67 @@ export async function init() {
     currentCategoryFilter = settingsData.featured_category.trim();
   }
 
+  // Restore verified pincode from localStorage once allowedPincodes are loaded
+  try {
+    const savedPin = localStorage.getItem(PINCODE_STORAGE_KEY);
+    if (savedPin && /^\d{6}$/.test(savedPin) && allowedPincodes.includes(savedPin)) {
+      verifiedPincode = savedPin;
+      const drawerPinInput = document.getElementById('drawer-pincode');
+      if (drawerPinInput) {
+        drawerPinInput.value = savedPin;
+        checkDrawerPincode(true);
+      }
+    }
+  } catch (e) {}
+
   renderProducts();
   updateCartUI();
+
+  // Bind Drawer Pincode auto-verify on 6 digits + Enter key
+  const drawerPinInput = document.getElementById('drawer-pincode');
+  if (drawerPinInput) {
+    drawerPinInput.addEventListener('input', (e) => {
+      const cleaned = e.target.value.replace(/\D/g, '').slice(0, 6);
+      if (e.target.value !== cleaned) e.target.value = cleaned;
+      if (cleaned.length === 6) {
+        checkDrawerPincode();
+      } else {
+        if (verifiedPincode) {
+          verifiedPincode = null;
+          try { localStorage.removeItem(PINCODE_STORAGE_KEY); } catch (err) {}
+          updateDrawerCheckoutButtonState();
+        }
+        const msg = document.getElementById('drawer-pincode-msg');
+        if (msg) {
+          msg.textContent = '';
+          msg.className = 'text-xs mt-2 font-semibold hidden';
+        }
+      }
+    });
+    drawerPinInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        checkDrawerPincode();
+      }
+    });
+  }
+
+  // Bind Clear Cart button
+  const clearCartBtn = document.getElementById('cart-clear-btn');
+  if (clearCartBtn) {
+    clearCartBtn.addEventListener('click', () => clearCart(false));
+  }
+
+  // Bind Promo input Enter key
+  const promoInput = document.getElementById('promo-code-input');
+  if (promoInput) {
+    promoInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        applyCoupon();
+      }
+    });
+  }
 
   // Bind cart icon clicks
   document.querySelectorAll('.cart-icon-btn').forEach(btn => {
@@ -1572,10 +2003,13 @@ export async function init() {
   const checkoutOverlay = document.getElementById('checkout-overlay');
   if (checkoutOverlay) checkoutOverlay.addEventListener('click', closeCheckoutModal);
 
-  // Bind shipping select to update total
+  // Bind shipping select to update total & sync delivery option cards
   const shippingSelect = document.getElementById('checkout-shipping');
   if (shippingSelect) {
-    shippingSelect.addEventListener('change', renderCheckoutSummary);
+    shippingSelect.addEventListener('change', () => {
+      syncShippingOptionCards();
+      renderCheckoutSummary();
+    });
   }
 
   // Bind place order
@@ -1586,14 +2020,25 @@ export async function init() {
   const pincodeInput = document.getElementById('checkout-pincode');
   const pincodeIcon = document.getElementById('pincode-status-icon');
   const pincodeErr = document.getElementById('pincode-error');
+  const pincodeStatusText = document.getElementById('pincode-status-text');
   
   if (pincodeInput) {
     pincodeInput.addEventListener('input', (e) => {
-      const val = e.target.value.trim();
+      const val = e.target.value.replace(/\D/g, '').slice(0, 6);
+      if (e.target.value !== val) e.target.value = val;
+
       if (val.length === 6) {
         if (allowedPincodes.includes(val)) {
-          if(pincodeIcon) pincodeIcon.innerHTML = '<i data-lucide="check-circle" class="w-5 h-5 text-emerald-500"></i>';
-          if(pincodeErr) pincodeErr.classList.add('hidden');
+          verifiedPincode = val;
+          try { localStorage.setItem(PINCODE_STORAGE_KEY, val); } catch (err) {}
+          const drawerPinInput = document.getElementById('drawer-pincode');
+          if (drawerPinInput && drawerPinInput.value !== val) {
+            drawerPinInput.value = val;
+            checkDrawerPincode(true);
+          }
+
+          if (pincodeIcon) pincodeIcon.innerHTML = '<i data-lucide="check-circle" class="w-5 h-5 text-emerald-500"></i>';
+          if (pincodeErr) pincodeErr.classList.add('hidden');
           
           // COD Availability Check
           const pinObj = allowedPincodesData.find(p => p.code === val);
@@ -1601,6 +2046,13 @@ export async function init() {
           const codRadio = document.querySelector('input[name="payment-method"][value="cod"]');
           const codLabel = document.getElementById('cod-payment-label');
           const codSubtext = document.getElementById('cod-payment-subtext');
+
+          if (pincodeStatusText) {
+            pincodeStatusText.className = 'text-xs text-emerald-700 font-semibold mt-1 flex items-center gap-1';
+            pincodeStatusText.innerHTML = pinObj && !pinObj.is_cod_available
+              ? 'Delivery available · Online UPI only (COD unavailable for this pincode)'
+              : 'Delivery available · UPI & Cash on Delivery supported';
+          }
           
           if (codBox && codRadio && pinObj) {
             if (pinObj.is_cod_available) {
@@ -1621,13 +2073,21 @@ export async function init() {
             }
           }
         } else {
-          if(pincodeIcon) pincodeIcon.innerHTML = '<i data-lucide="x-circle" class="w-5 h-5 text-red-500"></i>';
-          if(pincodeErr) pincodeErr.classList.remove('hidden');
+          if (pincodeIcon) pincodeIcon.innerHTML = '<i data-lucide="x-circle" class="w-5 h-5 text-red-500"></i>';
+          if (pincodeErr) pincodeErr.classList.remove('hidden');
+          if (pincodeStatusText) {
+            pincodeStatusText.className = 'hidden';
+            pincodeStatusText.textContent = '';
+          }
         }
         if (typeof lucide !== 'undefined') lucide.createIcons();
       } else {
-        if(pincodeIcon) pincodeIcon.innerHTML = '';
-        if(pincodeErr) pincodeErr.classList.add('hidden');
+        if (pincodeIcon) pincodeIcon.innerHTML = '';
+        if (pincodeErr) pincodeErr.classList.add('hidden');
+        if (pincodeStatusText) {
+          pincodeStatusText.className = 'hidden';
+          pincodeStatusText.textContent = '';
+        }
       }
     });
   }
@@ -1674,41 +2134,41 @@ export function generateCaptcha() {
   if (err) err.classList.add('hidden');
 }
 
-export function checkDrawerPincode() {
+export function checkDrawerPincode(silent = false) {
   const input = document.getElementById('drawer-pincode');
   const msg = document.getElementById('drawer-pincode-msg');
   
-  if (!input) {
-    alert("Input field not found!");
-    return;
-  }
-  if (!msg) {
-    alert("Message element not found!");
+  if (!input || !msg) {
+    if (!silent) showToast('Pincode checker is unavailable.');
     return;
   }
 
   const val = input.value.trim();
   if (val.length !== 6 || !/^\d{6}$/.test(val)) {
     msg.textContent = "Please enter a valid 6-digit pincode.";
-    msg.className = "text-xs mt-2 font-semibold text-amber-500 block";
+    msg.className = "text-xs mt-2 font-semibold text-amber-600 block";
     return;
   }
 
   if (typeof allowedPincodes === 'undefined' || !Array.isArray(allowedPincodes)) {
     msg.textContent = "Still loading delivery areas. Please try again in a few seconds.";
-    msg.className = "text-xs mt-2 font-semibold text-amber-500 block";
+    msg.className = "text-xs mt-2 font-semibold text-amber-600 block";
     return;
   }
 
   if (allowedPincodes.includes(val)) {
     verifiedPincode = val;
-    msg.innerHTML = '<i data-lucide="check-circle" class="w-4 h-4 inline mr-1"></i>Great! Delivery is available in your area.';
-    msg.className = "text-sm mt-3 font-semibold text-emerald-600 flex items-center bg-emerald-50 p-2 rounded-lg border border-emerald-100";
+    try { localStorage.setItem(PINCODE_STORAGE_KEY, val); } catch (e) {}
+    const pinObj = allowedPincodesData.find(p => p.code === val);
+    const codNote = pinObj && !pinObj.is_cod_available ? ' (UPI Prepaid)' : ' (COD & UPI)';
+    msg.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4 inline mr-1.5 shrink-0"></i><span>Delivery available to <strong>${val}</strong>${codNote}</span>`;
+    msg.className = "text-xs sm:text-sm mt-2.5 font-semibold text-emerald-700 flex items-center bg-emerald-50 p-2 rounded-lg border border-emerald-100";
     renderCartDrawerItems();
   } else {
     verifiedPincode = null;
-    msg.innerHTML = '<i data-lucide="x-circle" class="w-4 h-4 inline mr-1"></i>Sorry, we don\'t deliver to this area yet.';
-    msg.className = "text-sm mt-3 font-semibold text-red-600 flex items-center bg-red-50 p-2 rounded-lg border border-red-100";
+    try { localStorage.removeItem(PINCODE_STORAGE_KEY); } catch (e) {}
+    msg.innerHTML = '<i data-lucide="x-circle" class="w-4 h-4 inline mr-1.5 shrink-0"></i><span>Sorry, we don\'t deliver to this area yet.</span>';
+    msg.className = "text-xs sm:text-sm mt-2.5 font-semibold text-red-600 flex items-center bg-red-50 p-2 rounded-lg border border-red-100";
     renderCartDrawerItems();
   }
   
