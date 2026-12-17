@@ -705,6 +705,11 @@ const initializeApp = () => {
       }, 1000);
   }
 
+  const isRepeatVisit = (() => {
+    try { return sessionStorage.getItem('rn_visited') === 'true'; } catch { return false; }
+  })();
+  const minPreloaderMs = isRepeatVisit ? 300 : 1800;
+
   const dataFetchPromise = Promise.allSettled([
       Cart.init(),
       window.fetchAndRenderLandingPage()
@@ -713,8 +718,9 @@ const initializeApp = () => {
 
   Promise.all([
       Promise.race([dataFetchPromise, safetyCapPromise]),
-      new Promise(resolve => setTimeout(resolve, 5000))
+      new Promise(resolve => setTimeout(resolve, minPreloaderMs))
   ]).then(() => {
+      try { sessionStorage.setItem('rn_visited', 'true'); } catch {}
       if (msgInterval) clearInterval(msgInterval);
       const preloader = document.getElementById('app-preloader');
       if (preloader) {
@@ -835,8 +841,10 @@ window.fetchAndRenderLandingPage = async () => {
         }
 
         // Render Packages
+        const packagesSection = document.getElementById('packages');
         const packagesGrid = document.getElementById('dynamic-packages-grid');
         if (packagesGrid && config.packages && config.packages.length > 0) {
+            if (packagesSection) packagesSection.classList.remove('hidden');
             packagesGrid.innerHTML = config.packages.map(pkg => `
                 <div class="bg-white rounded-3xl p-8 border border-gray-100 shadow-xl hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2 relative overflow-hidden group">
                   <div class="absolute inset-0 bg-gradient-to-br from-primary/5 to-emerald-100/20 opacity-0 group-hover:opacity-100 transition-opacity"></div>
@@ -855,6 +863,8 @@ window.fetchAndRenderLandingPage = async () => {
                   </button>
                 </div>
             `).join('');
+        } else if (packagesSection) {
+            packagesSection.classList.add('hidden');
         }
 
         // Render Testimonials
@@ -1004,7 +1014,12 @@ window.fetchAndRenderLandingPage = async () => {
                         
                         if (distance <= 0) {
                             clearInterval(window.dealTimerInterval);
-                            timerDisplay.textContent = "00:00:00";
+                            const timerWrap = timerDisplay.parentElement;
+                            if (timerWrap) {
+                                timerWrap.innerHTML = '<span class="font-bold text-yellow-300">Limited Time Offer</span>';
+                            } else {
+                                timerDisplay.textContent = "Limited Time";
+                            }
                             return;
                         }
                         

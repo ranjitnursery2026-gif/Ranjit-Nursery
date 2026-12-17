@@ -33,11 +33,32 @@ export function setDynamicCoupons(couponsArray) {
   const newCoupons = {};
   couponsArray.forEach(c => {
     if (c.code) {
-      newCoupons[c.code] = {
-        type: c.type || 'percent',
-        value: parseFloat(c.value) || 0,
-        minSpend: parseFloat(c.minSpend) || 0,
-        desc: c.desc || ''
+      const code = String(c.code).trim().toUpperCase();
+      let type = c.type;
+      let value = c.value !== undefined && c.value !== '' ? parseFloat(c.value) : NaN;
+      let minSpend = c.minSpend !== undefined && c.minSpend !== '' ? parseFloat(c.minSpend) : NaN;
+
+      // Infer logic from title/desc if admin hasn't saved explicit logic fields yet
+      if (!type) {
+        const titleUpper = (c.title || '').toUpperCase();
+        if (titleUpper.includes('SHIP')) type = 'shipping';
+        else if (titleUpper.includes('₹') || titleUpper.includes('RS')) type = 'flat';
+        else type = 'percent';
+      }
+      if (isNaN(value)) {
+        const numMatch = (c.title || '').match(/(\d+(?:\.\d+)?)/);
+        value = numMatch ? parseFloat(numMatch[1]) : 0;
+      }
+      if (isNaN(minSpend)) {
+        const minMatch = (c.desc || '').match(/(\d+(?:\.\d+)?)/);
+        minSpend = minMatch ? parseFloat(minMatch[1]) : 0;
+      }
+
+      newCoupons[code] = {
+        type,
+        value,
+        minSpend,
+        desc: c.desc || c.title || ''
       };
     }
   });
@@ -219,6 +240,8 @@ export function filterProducts(categoryName) {
   currentSearchFilter = null;
   const searchInput = document.getElementById('products-inline-search');
   if (searchInput) searchInput.value = '';
+  const desktopSearchInput = document.getElementById('products-desktop-search');
+  if (desktopSearchInput) desktopSearchInput.value = '';
   isViewAll = false; // Reset view all state when filtering
   renderProducts();
   
@@ -242,6 +265,8 @@ export function clearFilter() {
   currentSearchFilter = null;
   const searchInput = document.getElementById('products-inline-search');
   if (searchInput) searchInput.value = '';
+  const desktopSearchInput = document.getElementById('products-desktop-search');
+  if (desktopSearchInput) desktopSearchInput.value = '';
   const isProductsPage = window.location.pathname.includes('products');
   if (isProductsPage) {
     isViewAll = true;
@@ -1455,7 +1480,7 @@ export async function init() {
   const [, pincodesRes, settingsRes] = await Promise.allSettled([
     initProducts(),
     supabase ? supabase.from('pincodes').select('code, is_cod_available').eq('is_active', true) : Promise.resolve({ data: null }),
-    supabase ? supabase.from('store_settings').select('*').eq('id', 1).single() : Promise.resolve({ data: null })
+    supabase ? supabase.from('store_settings').select('order_whatsapp, inquiry_whatsapp, services_whatsapp, featured_title, featured_subtitle, featured_category, landing_config').eq('id', 1).single() : Promise.resolve({ data: null })
   ]);
 
   const pincodesVal = pincodesRes.status === 'fulfilled' ? pincodesRes.value : null;

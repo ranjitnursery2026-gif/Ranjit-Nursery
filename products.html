@@ -205,6 +205,23 @@
     <!-- Right Content Area -->
     <main class="w-full flex-1 min-w-0 bg-transparent min-h-[calc(100vh-180px)]">
       
+      <!-- Desktop Search & Sort Toolbar -->
+      <div class="hidden md:flex items-center justify-between gap-4 mb-6 bg-white p-3.5 rounded-2xl shadow-sm border border-gray-100">
+        <div class="relative flex-1 max-w-md">
+          <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input type="search" id="products-desktop-search" oninput="window.RanjitCart.searchProductsInline(this.value)" placeholder="Search plants, seeds, pots, fertilizers..." class="w-full pl-10 pr-4 py-2 rounded-xl bg-gray-50 border border-gray-200 focus:bg-white focus:border-primary outline-none text-sm">
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Sort by:</span>
+          <select aria-label="Sort products" onchange="window.RanjitCart.sortProducts(this.value)" class="px-3 py-2 rounded-xl bg-gray-50 border border-gray-200 text-sm font-semibold text-gray-700 outline-none focus:border-primary">
+            <option value="featured">Featured</option>
+            <option value="price-asc">Price: Low to High</option>
+            <option value="price-desc">Price: High to Low</option>
+            <option value="name-asc">Name: A to Z</option>
+          </select>
+        </div>
+      </div>
+
       <!-- Filter Status UI -->
       <div id="filter-status-container" class="hidden flex-wrap items-center justify-between mb-4 bg-white p-2.5 md:p-4 rounded-xl md:rounded-2xl shadow-sm border border-gray-100 gap-2">
         <div class="flex items-center gap-1.5 md:gap-2 flex-wrap">
